@@ -389,7 +389,7 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     ("transcript_db_path", "<path>", "Set the path to the Handy speech transcript database for voice context (...\\AppData\\Roaming\\com.pais.handy\\history.db)"),
                     ("tesseract_path", "<path>", "Set the path to the Tesseract OCR executable (...\\Tesseract-OCR\\tesseract.exe)"),
                     ("configure_ocr", "", f"Place {OCR_REGION_COUNT} screen regions for OCR"),
-                    ("auto_act_time", "<int/float>", "Automatically prompt the AI to act every given time interval in seconds. Deactivated with 0. (Default: 0)"),
+                    ("auto_act_time", "<int/float>", "Automatically prompt Neuro to act every given time interval in seconds. Deactivated with 0. (Default: 0)"),
                     # ("sc2_launch", "", "Launch StarCraft II and connect to API"),
                     # ("sc2_quit", "", "Quit StarCraft II"),
                     # ("sc2_disconnect", "", "Disconnect from StarCraft II API"),

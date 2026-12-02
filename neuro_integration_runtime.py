@@ -6,6 +6,7 @@ import json
 import re
 import sqlite3
 import time
+import webbrowser
 from pathlib import Path
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
@@ -68,7 +69,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._last_parsed_bank_data: dict[str, dict[str, Any]] = {}
         self._integration_startup: bool = True
         self._in_mission: bool | None = None
-        self._in_mission_init: bool = False
         self._game_is_paused: bool = False
         self._game_is_blocking: bool = False
         self._game_state_active_value: int = 0
@@ -163,7 +163,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
 
             if self.transcript_db_path is not None:
                 self.print_line("Handy transcript database is set. Sending voice transcripts as context to Neuro.", 1)
-                self._voice_transcript_monitor_task = asyncio.create_task(self._monitor_voice_transcripts(), name="voice-transcript-monitor")
+            self._voice_transcript_monitor_task = asyncio.create_task(self._monitor_voice_transcripts(),name="voice-transcript-monitor")
 
             self._bank_file_path = await self._wait_for_integration_bank_file()
 
@@ -348,14 +348,10 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             await asyncio.sleep(0.5)
 
     async def _monitor_voice_transcripts(self) -> None:
-        if self.transcript_db_path is None:
-            return
-        
-        database_path = Path(self.transcript_db_path)
         voice_transcript = ""
         last_transcript_id: int | None = None
 
-        def read_latest_transcript() -> tuple[int, str] | None:
+        def read_latest_transcript(database_path: Path) -> tuple[int, str] | None:
             if not database_path.exists() or not database_path.is_file():
                 return None
 
@@ -372,17 +368,15 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                 return None
             return int(row[0]), "" if row[1] is None else str(row[1])
 
-        try:
-            latest_transcript = read_latest_transcript()
-            if latest_transcript is not None:
-                last_transcript_id, voice_transcript = latest_transcript
-        except (OSError, sqlite3.Error, ValueError) as exc:
-            self.print_line(f"Could not read voice transcript database: {exc}", 0)
-
         loop = asyncio.get_running_loop()
         database_changed = asyncio.Event()
+        database_path = None
+        observer = None
 
         class TranscriptDatabaseEventHandler(FileSystemEventHandler):
+            def __init__(self, watched_database_path: Path) -> None:
+                self.watched_database_path = watched_database_path
+
             def _notify_if_database(self, event: Any) -> None:
                 if getattr(event, "is_directory", False):
                     return
@@ -391,7 +385,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                     getattr(event, "src_path", ""),
                     getattr(event, "dest_path", ""),
                 ]
-                if not any(path and Path(path) == database_path for path in paths):
+                if not any(path and Path(path) == self.watched_database_path for path in paths):
                     return
 
                 try:
@@ -408,21 +402,56 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             def on_moved(self, event: Any) -> None:
                 self._notify_if_database(event)
 
-        observer = Observer()
-        observer.schedule(TranscriptDatabaseEventHandler(), str(database_path.parent), recursive=False)
-        observer.start()
-        self.print_line("Voice transcript database watcher started.", 2)
-
         try:
             while self._integration_stop_event is not None and not self._integration_stop_event.is_set():
+                configured_path = self.transcript_db_path
+                updated_database_path = Path(configured_path) if configured_path else None
+                if updated_database_path != database_path:
+                    if observer is not None:
+                        observer.stop()
+                        observer.join(timeout=2.0)
+                        observer = None
+
+                    database_path = updated_database_path
+                    last_transcript_id = None
+                    database_changed.clear()
+
+                    if database_path is not None:
+                        try:
+                            latest_transcript = read_latest_transcript(database_path)
+                            if latest_transcript is not None:
+                                last_transcript_id, voice_transcript = latest_transcript
+                        except (OSError, sqlite3.Error, ValueError) as exc:
+                            self.print_line(f"Could not read voice transcript database: {exc}", 0)
+
+                        if database_path.parent.is_dir():
+                            new_observer = Observer()
+                            try:
+                                new_observer.schedule(
+                                    TranscriptDatabaseEventHandler(database_path),
+                                    str(database_path.parent),
+                                    recursive=False,
+                                )
+                                new_observer.start()
+                                observer = new_observer
+                                self.print_line("Voice transcript database watcher started.", 2)
+                            except (OSError, RuntimeError) as exc:
+                                self.print_line(f"Could not watch voice transcript database: {exc}", 0)
+                                if new_observer.is_alive():
+                                    new_observer.stop()
+                                    new_observer.join(timeout=2.0)
+
                 try:
                     await asyncio.wait_for(database_changed.wait(), timeout=0.5)
                 except asyncio.TimeoutError:
                     pass
                 database_changed.clear()
 
+                if database_path is None:
+                    continue
+
                 try:
-                    latest_transcript = read_latest_transcript()
+                    latest_transcript = read_latest_transcript(database_path)
                 except (OSError, sqlite3.Error, ValueError) as exc:
                     self.print_line(f"Could not read voice transcript database: {exc}", 0)
                     continue
@@ -440,8 +469,9 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         except asyncio.CancelledError:
             raise
         finally:
-            observer.stop()
-            observer.join(timeout=2.0)
+            if observer is not None:
+                observer.stop()
+                observer.join(timeout=2.0)
     
 
     async def _monitor_backup_bank(self) -> None:
@@ -535,7 +565,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         while self._integration_stop_event is not None and not self._integration_stop_event.is_set():
             try:
                 if self.banks_path is None:
-                    await asyncio.sleep(1.0)
+                    await asyncio.sleep(0.1)
                     continue
 
                 ability_bank_file = Path(self.banks_path) / "NeuroIntegrationAbilities.SC2Bank"
@@ -547,19 +577,21 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                         if command_mode and not self._command_mode_active:
                             self._command_mode_active = True
                             self._wake_auto_act_task()
-                            self.print_line("Command Mode is active; disabling silent context sending to Neuro.", 2)
+                            self.print_line("Command Mode is active.", 2)
                         else:
                             if self._command_mode_active and not command_mode:
                                 self._command_mode_active = False
                                 self._wake_auto_act_task()
-                                self.print_line("Command Mode is no longer active; re-enabling silent context sending to Neuro.", 2)
-
-                await asyncio.sleep(1.0)
+                                self.print_line("Command Mode is no longer active.", 2)
+                if self._in_mission:
+                    await asyncio.sleep(0.5)
+                else:
+                    await asyncio.sleep(0.1)
             except asyncio.CancelledError:
                 break
             except (FileNotFoundError, ET.ParseError, OSError) as exc:
                 self.print_line(f"Ability bank monitor error: {exc}", 0)
-                await asyncio.sleep(1.0)
+                await asyncio.sleep(0.1)
     
     async def _monitor_bank_changes(self) -> None:
         if self.banks_path is None or self._bank_file_path is None:
@@ -647,6 +679,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             pass
 
     async def _handle_bank_file_updated(self) -> None:
+        in_mission_init = False
+
         if self._bank_file_path is None or not self._bank_file_path.exists():
             self._clear_game_state_active_watchdog_state()
             await self._cleanup_communication()
@@ -717,7 +751,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             if self._last_game_state_active_value == 0:
                 return  # Only send enter mission context if game is not paused when starting the integration
             self._in_mission = True
-            self._in_mission_init = True
+            in_mission_init = True
             self._reset_auto_act_timer()
             await self._send_neuro_context("Entered mission; game can now process commands.")
 
@@ -751,16 +785,20 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         await self._notify_action_queue_state_changed()
 
         if self._integration_startup:
-            game_context = {}
-            await self._run_serialised_bank_write(lambda: clear_game_context_flags(self._bank_file_path))
-            await self._startup_context()
             self._integration_startup = False
+            update = {"game_state": {"web_address": ""}}
+            await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
+            game_state["web_address"] = ""
+            await self._run_serialised_bank_write(lambda: clear_game_context_flags(self._bank_file_path))
+            game_context = {}
+            await self._startup_context()
 
-        if self._in_mission_init:
+        if in_mission_init:
             await self._init_mission_display_name()
-            self._in_mission_init = False
 
         await self._clear_queue(game_state)
+
+        await self._open_web_address(game_state)
 
         await self._update_game_context(game_context)
 
@@ -817,6 +855,34 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         else:
             return f"{action_name}"
 
+    async def _open_web_address(self, game_state: dict[str, Any]) -> None:
+        web_address = game_state.get("web_address", "")
+        if not web_address.strip():
+            return
+
+        valid_address = True
+        web_address = web_address.strip()
+        try:
+            parsed_address = urlparse(web_address)
+            if (
+                parsed_address.scheme not in {"http", "https"}
+                or not parsed_address.hostname
+                or any(character.isspace() for character in parsed_address.netloc)
+            ):
+                self.print_line(f"Invalid web address in bank file: {web_address}", 0)
+                valid_address = False
+            parsed_address.port
+        except ValueError:
+            self.print_line(f"Invalid web address in bank file: {web_address}", 0)
+            valid_address = False
+
+        if valid_address:
+            self.print_line(f"Opening web address in browser: {web_address}", 2)
+            webbrowser.open(web_address)
+        update = {"game_state": {"web_address": ""}}
+        await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
+        return
+
     async def _update_game_context(self, game_context: dict[str, Any]) -> None:
         if not isinstance(game_context, dict) or self._bank_file_path is None:
             return
@@ -848,7 +914,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         if contexts:
             try:
                 message = "\n".join(contexts)
-                await self._send_neuro_context(message, silent=silent)
+                await self._send_neuro_context(message, silent=silent, block_if_commandmode_active=False)
+                # Commandmode context blocking is implemented on the game side. Some actions may rely on silent context instead of their description so the game can make exceptions for them
             except Exception as exc:
                 self.print_line(f"Failed to send game context to {self._display_name}: {exc}", 0)
 
@@ -1029,13 +1096,13 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         await self._neuro_ws.send_str(json.dumps(startup_payload))
         self.print_line(f"Integration -> {self._display_name}: Startup command.", 2)
 
-    async def _send_neuro_context(self, message: str, silent: bool = True) -> None:
+    async def _send_neuro_context(self, message: str, silent: bool = True, block_if_commandmode_active: bool = True) -> None:
         if message is None:
+            return
+        if block_if_commandmode_active and self._command_mode_active and silent:
             return
         if self._neuro_ws is None:
             raise RuntimeError("Neuro websocket is not connected")
-        if self._command_mode_active and silent:
-            return
         payload = self._neuro_builder.context(message=message, silent=silent)
         context_send_id: int | None = None
         if not silent:
@@ -1862,7 +1929,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._last_parsed_bank_data = {}
         self._integration_startup = True
         self._in_mission = None
-        self._in_mission_init = False
         self._game_is_paused = False
         self._game_is_blocking = False
         self._game_state_active_value = 0
