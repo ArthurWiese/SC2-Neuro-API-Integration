@@ -27,11 +27,9 @@ trigger libEFA54406_gt_InitMap;
 trigger libEFA54406_gt_CreateNeuroIntegrationbank;
 trigger libEFA54406_gt_DisableAchievementsCheats;
 trigger libEFA54406_gt_CleanUp;
-trigger libEFA54406_gt_CleanNeuroIntegrationbank;
 trigger libEFA54406_gt_BlockCommands;
 trigger libEFA54406_gt_ClearQueue;
 trigger libEFA54406_gt_InitLoad;
-trigger libEFA54406_gt_Savebackupbankinit;
 trigger libEFA54406_gt_Savebackupbank;
 
 // Library Initialization

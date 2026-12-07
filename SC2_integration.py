@@ -34,6 +34,10 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
     ACCENT_SOFT = "#244a74"
     WARNING_COLOR = "#ff5555"
     VERBOSITY = 1  # 0 = warning/error, 1 = info, 2 = verbose/debug, 3 = everything
+    DEFAULT_OCR_REGIONS = [
+        (0.173828125, 0.7201388888888889, 0.65, 0.12013888888888889),
+        (0.00703125, 0.8763888888888889, 0.980859375, 0.10902777777777778),
+    ]
     
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -56,7 +60,7 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
         self._ui_queue: queue.Queue[tuple[str, int, bool]] = queue.Queue()
         self._ui_callback_queue: queue.Queue[Callable[[], None]] = queue.Queue()
         self._closing: bool = False
-        self.ocr_regions: list[tuple[float, float, float, float]] | None = None
+        self.ocr_regions: list[tuple[float, float, float, float]] | None = list(self.DEFAULT_OCR_REGIONS)
         self._ocr_overlay: tk.Toplevel | None = None
         self._ocr_canvas: tk.Canvas | None = None
         self._ocr_edit_regions: list[list[int]] | None = None
@@ -563,21 +567,18 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
         screen_height = self.root.winfo_screenheight()
         if self._ocr_edit_regions is None or self._ocr_edit_screen_size is None:
             if self.ocr_regions is None:
-                self._ocr_edit_regions = [
-                    [int(screen_width * 0.12), int(screen_height * 0.2), int(screen_width * 0.35), int(screen_height * 0.14)],
-                    [int(screen_width * 0.53), int(screen_height * 0.2), int(screen_width * 0.35), int(screen_height * 0.14)],
-                    # [int(screen_width * 0.33), int(screen_height * 0.4), int(screen_width * 0.35), int(screen_height * 0.14)],
-                ]
+                regions = self.DEFAULT_OCR_REGIONS
             else:
-                self._ocr_edit_regions = [
-                    [
-                        round(x * screen_width),
-                        round(y * screen_height),
-                        round(width * screen_width),
-                        round(height * screen_height),
-                    ]
-                    for x, y, width, height in self.ocr_regions
+                regions = self.ocr_regions
+            self._ocr_edit_regions = [
+                [
+                    round(x * screen_width),
+                    round(y * screen_height),
+                    round(width * screen_width),
+                    round(height * screen_height),
                 ]
+                for x, y, width, height in regions
+            ]
             self._ocr_edit_screen_size = (screen_width, screen_height)
 
         transparent_color = "#010203"

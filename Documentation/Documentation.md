@@ -8,7 +8,7 @@ The job of the integration is to convert values in the bank file into messages t
 
 The integration recognises when a mission is active, if the game is currently in an intermission, when the game is paused and when the game is blocking commands to be written to the bank file. When the game is paused or blocking, the sent action commands will get added to a queue to be written to the file when unpaused/unblocked. Max queue size is 3 action commands, new commands will remove older commands.
 
-The integration searches and works with the bank file named "NeuroIntegration.SC2Bank" at ...\Documents\StarCraft II\Accounts\...\...\Banks.
+The integration searches and works with the bank file named "NeuroIntegration.SC2Bank" at ...\Documents\StarCraft II\Accounts\\...\\...\Banks.
 
 The integration can be started at any time and even works with saves and loads.
 
@@ -46,9 +46,7 @@ Step-by-step:
 - Update the "active" value and save all changes made to the bank file. This is the signal for the integration that the game is not paused and also opens the write window for the integration to the bank file
 - Save changes made to the bank file by the integration and open a write window for the game to write to the bank file before calling the global part of the execution loop and repeat
 
-When the game is paused this loop will get frozen which leads to the "active" value not being updated and the integration noticing that the game is paused.
-
-Note: Beware of the needed type for some functions in SC2. For example "chat_message_arg_1" first needs to be converted to a text to be displayed in a chat message.
+When the game is paused this loop will get frozen, which leads to the "active" value not being updated and the integration noticing that the game is paused.
 
 ### Create action command templates
 <img src="CreateAction.jpg">
@@ -56,7 +54,7 @@ Note: Beware of the needed type for some functions in SC2. For example "chat_mes
 These templates can be used to create or update action commands for Neuro. Use different templates depending how many arguments are needed.
 
 - action_name: The name of the action command
-- action_active: If True the action command gets created for Neuro, if False the action command gets removed (Register/Unregister action)
+- action_active: If True, the action command gets created for Neuro. If False, the action command gets removed (Register/Unregister action)
 - action_description: Description for what the action command does for Neuro
 - action_argument_x_type: The type the argument should have that Neuro will send. Possible types are:
   - string, int, float, bool
@@ -157,10 +155,8 @@ Clean up and initialise the bank file at the start of a mission.
 
 Disable achievements at the start of a mission because this is a modded campaign which should not award in-game achievements.
 
-### Clean NeuroIntegration bank
+### Clean Up
 <img src="CleanUp.jpg">
-
-<img src="CleanNeuroIntegrationBank.jpg">
 
 Clean up the bank file and set "in_mission" to False, this is the signal for the integration that the mission ended.
 
@@ -178,7 +174,6 @@ The integration can deal with all these cases.
 Stop the global and local execution loop.
 
 ### Save Backup
-<img src="SaveBackupBankInit.jpg">
 <img src="SaveBackupBank.jpg">
 
 Create a backup of the current bank file before the game is saved. The integration will rename the backup file with the correct backup id to be used when the game is loaded.
@@ -196,5 +191,4 @@ Everytime a player sends a message into chat, send a context command to Neuro.
 
 ## Some notes
 - Despite all efforts there might still be rare cases where the bank file or the backup bank file is not in a state that it should be in, leading to unintended behaviour. Restarting the mission should reset everything
-- An edge case is where a force action is active and then a save is loaded. When loading the integration will deregister all actions from Neuro but it is not clear if this will also remove a force action associated with a deregistered action. If not, upon loading this will lead to a force action being active with possibly no action to use and if the loaded game also has an active force action then this will cause Neuro to have two force actions at the same time
-- When the game launches it will load the state of the NeuroIntegration bank file before it was shutdown, leading to the possibility that "in_mission" is true and actions being active while not in a mission. Because the "active" value does not get updated, the integration will recognise the mission as being paused. Neuro can send actions to a queue but they will never be actually executed. There is no way for the integration to differentiate between being paused in the menu screen or during a mission
+- There is a low chance for a manual save to be corrupted and break the integration upon loading it

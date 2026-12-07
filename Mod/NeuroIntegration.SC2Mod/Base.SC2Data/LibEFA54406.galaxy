@@ -57,12 +57,10 @@ bool auto_libEFA54406_gf_create_action_0_arg_TriggerFunc (bool testConds, bool r
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "possible_actions", (lp_action_name + "_active"), lp_action_active);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_description"), lp_action_description);
-    BankValueSetFromInt(BankLastCreated(), "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_active"), lp_action_active);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_description"), lp_action_description);
+    BankValueSetFromInt(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -101,13 +99,11 @@ bool auto_libEFA54406_gf_create_action_1_arg_TriggerFunc (bool testConds, bool r
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "possible_actions", (lp_action_name + "_active"), lp_action_active);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_description"), lp_action_description);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
-    BankValueSetFromInt(BankLastCreated(), "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_active"), lp_action_active);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_description"), lp_action_description);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
+    BankValueSetFromInt(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -149,14 +145,12 @@ bool auto_libEFA54406_gf_create_action_2_arg_TriggerFunc (bool testConds, bool r
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "possible_actions", (lp_action_name + "_active"), lp_action_active);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_description"), lp_action_description);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_2"), lp_action_argument_2_type);
-    BankValueSetFromInt(BankLastCreated(), "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_active"), lp_action_active);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_description"), lp_action_description);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_2"), lp_action_argument_2_type);
+    BankValueSetFromInt(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -201,15 +195,13 @@ bool auto_libEFA54406_gf_create_action_3_arg_TriggerFunc (bool testConds, bool r
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "possible_actions", (lp_action_name + "_active"), lp_action_active);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_description"), lp_action_description);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_2"), lp_action_argument_2_type);
-    BankValueSetFromString(BankLastCreated(), "possible_actions", (lp_action_name + "_arg_3"), lp_action_argument_3_type);
-    BankValueSetFromInt(BankLastCreated(), "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_active"), lp_action_active);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_description"), lp_action_description);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_1"), lp_action_argument_1_type);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_2"), lp_action_argument_2_type);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_arg_3"), lp_action_argument_3_type);
+    BankValueSetFromInt(libEFA54406_gv_neuroIntegration, "possible_actions", (lp_action_name + "_uses"), lp_action_uses);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -251,14 +243,12 @@ bool auto_libEFA54406_gf_create_force_action_TriggerFunc (bool testConds, bool r
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromString(BankLastCreated(), "force_action", (lp_force_action_name + "_actions"), lp_actions);
-    BankValueSetFromString(BankLastCreated(), "force_action", (lp_force_action_name + "_state"), lp_state);
-    BankValueSetFromString(BankLastCreated(), "force_action", (lp_force_action_name + "_query"), lp_query);
-    BankValueSetFromFlag(BankLastCreated(), "force_action", (lp_force_action_name + "_ephemeral_context"), lp_ephemeral_context);
-    BankValueSetFromString(BankLastCreated(), "force_action", (lp_force_action_name + "_priority"), lp_priority);
-    BankSave(BankLastCreated());
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "force_action", (lp_force_action_name + "_actions"), lp_actions);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "force_action", (lp_force_action_name + "_state"), lp_state);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "force_action", (lp_force_action_name + "_query"), lp_query);
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "force_action", (lp_force_action_name + "_ephemeral_context"), lp_ephemeral_context);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "force_action", (lp_force_action_name + "_priority"), lp_priority);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -291,12 +281,10 @@ bool auto_libEFA54406_gf_create_context_TriggerFunc (bool testConds, bool runAct
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "game_context", (lp_context_name + "_new"), true);
-    BankValueSetFromString(BankLastCreated(), "game_context", lp_context_name, lp_context);
-    BankValueSetFromFlag(BankLastCreated(), "game_context", (lp_context_name + "_silent"), lp_silent);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_context", (lp_context_name + "_new"), true);
+    BankValueSetFromString(libEFA54406_gv_neuroIntegration, "game_context", lp_context_name, lp_context);
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_context", (lp_context_name + "_silent"), lp_silent);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -323,10 +311,8 @@ bool auto_libEFA54406_gf_UnblockCommands_TriggerFunc (bool testConds, bool runAc
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "game_state", "is_blocking", false);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_state", "is_blocking", false);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     if ((lp_clear_queue == true)) {
         TriggerExecute(libEFA54406_gt_ClearQueue, true, false);
@@ -341,7 +327,7 @@ bool auto_libEFA54406_gf_UnblockCommands_TriggerFunc (bool testConds, bool runAc
 //--------------------------------------------------------------------------------------------------
 bool libEFA54406_gt_Executeactionsglobal_Func (bool testConds, bool runActions) {
     // Automatic Variable Declarations
-    string auto65C065F5_val;
+    string auto75F7E0FA_val;
 
     // Actions
     if (!runActions) {
@@ -357,19 +343,20 @@ bool libEFA54406_gt_Executeactionsglobal_Func (bool testConds, bool runActions) 
         TriggerSendEvent("startup_context");
     }
 
-    if ((libEFA54406_gv_displayNameString != BankValueGetAsString(BankLastCreated(), "game_state", "display_name"))) {
+    if ((BankValueGetAsString(BankLastCreated(), "game_state", "display_name") != "")) {
         libEFA54406_gv_displayNameString = BankValueGetAsString(BankLastCreated(), "game_state", "display_name");
-        auto65C065F5_val = libEFA54406_gv_displayNameString;
-        if (auto65C065F5_val == "Neuro-sama") {
-            libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_F8DDAFA8");
+        auto75F7E0FA_val = libEFA54406_gv_displayNameString;
+        if (auto75F7E0FA_val == "Neuro-sama") {
+            libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_85DCF120");
         }
-        else if (auto65C065F5_val == "Evil Neuro") {
-            libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_C3FAD57B");
+        else if (auto75F7E0FA_val == "Evil Neuro") {
+            libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_23CE5B13");
         }
         else {
             libEFA54406_gv_displayNameText = StringToText(libEFA54406_gv_displayNameString);
             libEFA54406_gv_displayNameText = TextWithColor(libEFA54406_gv_displayNameText, Color(100.00, 50.20, 75.29));
         }
+        BankValueSetFromString(BankLastCreated(), "game_state", "display_name", "");
     }
 
     if ((BankValueGetAsFlag(BankLastCreated(), "do_action", "chat_message") == true)) {
@@ -463,15 +450,15 @@ bool libEFA54406_gt_CreateNeuroIntegrationbank_Func (bool testConds, bool runAct
     }
 
     BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
     libEFA54406_gv_neuroIntegration = BankLastCreated();
-    BankSectionRemove(BankLastCreated(), "game_context");
-    BankSectionRemove(BankLastCreated(), "possible_actions");
-    BankSectionRemove(BankLastCreated(), "do_action");
-    BankSectionRemove(BankLastCreated(), "force_action");
-    BankValueSetFromFlag(BankLastCreated(), "game_state", "in_mission", true);
-    BankValueSetFromInt(BankLastCreated(), "game_state", "active", 0);
-    BankSave(BankLastCreated());
+    BankWait(libEFA54406_gv_neuroIntegration);
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "game_context");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "possible_actions");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "do_action");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "force_action");
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_state", "in_mission", true);
+    BankValueSetFromInt(libEFA54406_gv_neuroIntegration, "game_state", "active", 0);
+    BankSave(libEFA54406_gv_neuroIntegration);
     TriggerExecute(libEFA54406_gt_ClearQueue, true, false);
     libEFA54406_gf_create_action_1_arg("chat_message", true, "Post a message into the game chat", "string", -1);
     return true;
@@ -513,7 +500,13 @@ bool libEFA54406_gt_CleanUp_Func (bool testConds, bool runActions) {
         return true;
     }
 
-    TriggerExecute(libEFA54406_gt_CleanNeuroIntegrationbank, false, true);
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_state", "in_mission", false);
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "game_context");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "possible_actions");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "do_action");
+    BankSectionRemove(libEFA54406_gv_neuroIntegration, "force_action");
+    BankSave(libEFA54406_gv_neuroIntegration);
+    BankRemove(libEFA54406_gv_neuroIntegration);
     return true;
 }
 
@@ -521,32 +514,6 @@ bool libEFA54406_gt_CleanUp_Func (bool testConds, bool runActions) {
 void libEFA54406_gt_CleanUp_Init () {
     libEFA54406_gt_CleanUp = TriggerCreate("libEFA54406_gt_CleanUp_Func");
     TriggerAddEventPlayerLeft(libEFA54406_gt_CleanUp, 1, c_gameResultUndecided);
-}
-
-//--------------------------------------------------------------------------------------------------
-// Trigger: Clean NeuroIntegration bank
-//--------------------------------------------------------------------------------------------------
-bool libEFA54406_gt_CleanNeuroIntegrationbank_Func (bool testConds, bool runActions) {
-    // Automatic Variable Declarations
-    // Actions
-    if (!runActions) {
-        return true;
-    }
-
-    BankLoad("NeuroIntegration", 1);
-    BankValueSetFromFlag(BankLastCreated(), "game_state", "in_mission", false);
-    BankSectionRemove(BankLastCreated(), "game_context");
-    BankSectionRemove(BankLastCreated(), "possible_actions");
-    BankSectionRemove(BankLastCreated(), "do_action");
-    BankSectionRemove(BankLastCreated(), "force_action");
-    BankSave(BankLastCreated());
-    BankRemove(BankLastCreated());
-    return true;
-}
-
-//--------------------------------------------------------------------------------------------------
-void libEFA54406_gt_CleanNeuroIntegrationbank_Init () {
-    libEFA54406_gt_CleanNeuroIntegrationbank = TriggerCreate("libEFA54406_gt_CleanNeuroIntegrationbank_Func");
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -563,10 +530,8 @@ bool libEFA54406_gt_BlockCommands_Func (bool testConds, bool runActions) {
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "game_state", "is_blocking", true);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_state", "is_blocking", true);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -590,10 +555,8 @@ bool libEFA54406_gt_ClearQueue_Func (bool testConds, bool runActions) {
         Wait(0.01, c_timeGame);
     }
     libEFA54406_gv_bankwriteallowed = false;
-    BankLoad("NeuroIntegration", 1);
-    BankWait(BankLastCreated());
-    BankValueSetFromFlag(BankLastCreated(), "game_state", "clear_queue", true);
-    BankSave(BankLastCreated());
+    BankValueSetFromFlag(libEFA54406_gv_neuroIntegration, "game_state", "clear_queue", true);
+    BankSave(libEFA54406_gv_neuroIntegration);
     libEFA54406_gv_bankwriteallowed = true;
     return true;
 }
@@ -616,8 +579,11 @@ bool libEFA54406_gt_InitLoad_Func (bool testConds, bool runActions) {
     TriggerSendEvent("stop_execution");
     BankRestore(libEFA54406_gv_neuroIntegration, 1, libEFA54406_gv_currentbankbackupid);
     BankSave(libEFA54406_gv_neuroIntegration);
-    Wait(1.0, c_timeReal);
+    Wait(0.5, c_timeReal);
+    TriggerSendEvent("stop_execution");
+    Wait(0.5, c_timeReal);
     TriggerSendEvent("execute_actions_global");
+    TriggerSendEvent("startup_context");
     return true;
 }
 
@@ -625,26 +591,6 @@ bool libEFA54406_gt_InitLoad_Func (bool testConds, bool runActions) {
 void libEFA54406_gt_InitLoad_Init () {
     libEFA54406_gt_InitLoad = TriggerCreate("libEFA54406_gt_InitLoad_Func");
     TriggerAddEventLoadGameDone(libEFA54406_gt_InitLoad);
-}
-
-//--------------------------------------------------------------------------------------------------
-// Trigger: Save backup bank init
-//--------------------------------------------------------------------------------------------------
-bool libEFA54406_gt_Savebackupbankinit_Func (bool testConds, bool runActions) {
-    // Automatic Variable Declarations
-    // Actions
-    if (!runActions) {
-        return true;
-    }
-
-    TriggerSendEvent("save_backup_bank");
-    return true;
-}
-
-//--------------------------------------------------------------------------------------------------
-void libEFA54406_gt_Savebackupbankinit_Init () {
-    libEFA54406_gt_Savebackupbankinit = TriggerCreate("libEFA54406_gt_Savebackupbankinit_Func");
-    TriggerAddEventSaveGame(libEFA54406_gt_Savebackupbankinit);
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -664,7 +610,7 @@ bool libEFA54406_gt_Savebackupbank_Func (bool testConds, bool runActions) {
 //--------------------------------------------------------------------------------------------------
 void libEFA54406_gt_Savebackupbank_Init () {
     libEFA54406_gt_Savebackupbank = TriggerCreate("libEFA54406_gt_Savebackupbank_Func");
-    TriggerAddEventGeneric(libEFA54406_gt_Savebackupbank, "save_backup_bank");
+    TriggerAddEventSaveGame(libEFA54406_gt_Savebackupbank);
 }
 
 void libEFA54406_InitTriggers () {
@@ -675,11 +621,9 @@ void libEFA54406_InitTriggers () {
     libEFA54406_gt_CreateNeuroIntegrationbank_Init();
     libEFA54406_gt_DisableAchievementsCheats_Init();
     libEFA54406_gt_CleanUp_Init();
-    libEFA54406_gt_CleanNeuroIntegrationbank_Init();
     libEFA54406_gt_BlockCommands_Init();
     libEFA54406_gt_ClearQueue_Init();
     libEFA54406_gt_InitLoad_Init();
-    libEFA54406_gt_Savebackupbankinit_Init();
     libEFA54406_gt_Savebackupbank_Init();
 }
 
