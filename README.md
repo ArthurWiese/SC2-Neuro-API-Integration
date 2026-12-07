@@ -28,13 +28,13 @@ start
 
 ### Optional Setup
 6. If you want to send your voice transcripts to Neuro, download [Handy](https://github.com/cjpais/Handy), set it up and set the transcript DB path
-'''
+```
 transcript_db_path <...\AppData\Roaming\com.pais.handy\history.db>
-'''
+```
 7. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and set the Tesseract executable path
-'''
+```
 tesseract_path <...\Tesseract-OCR\tesseract.exe>
-'''
+```
 
 ### Integration Demo
 To play a demo of the integration in action, copy the [.SC2Mod folder](Mod) into the Mods folder in your StarCraft 2 installation:
