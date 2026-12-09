@@ -83,7 +83,7 @@ class OCRRuntimeMixin:
                 except (TypeError, ValueError):
                     continue
                 token = token.strip()
-                if len(token) <= 1 and token not in ("|", "I", "A", "a", "T", "X", "-", "—"):
+                if len(token) <= 1 and token not in ("|", "I", "A", "a", "n", "T", "X", "-", "—"):
                     continue
                 if token and confidence_value >= 40:
                     if token[:2] == "tt":

@@ -21,6 +21,8 @@ void libEFA54406_InitVariables () {
     libEFA54406_InitVariables_completed = true;
 
     libEFA54406_gv_bankwriteallowed = true;
+    libEFA54406_gv_integration_write_window = 0.2;
+    libEFA54406_gv_game_write_window = 0.2;
     libEFA54406_gv_displayNameString = "Neuro-sama";
     libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_24CC6115");
 }

@@ -5,6 +5,8 @@ include "TriggerLibs/natives"
 //--------------------------------------------------------------------------------------------------
 // Variable Declarations
 bool libEFA54406_gv_bankwriteallowed;
+fixed libEFA54406_gv_integration_write_window;
+fixed libEFA54406_gv_game_write_window;
 bank libEFA54406_gv_neuroIntegration;
 int libEFA54406_gv_currentbankbackupid;
 string libEFA54406_gv_displayNameString;

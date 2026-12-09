@@ -340,12 +340,12 @@ bool gt_Executeactionsmap_Func (bool testConds, bool runActions) {
 
     BankValueSetFromInt(BankLastCreated(), "game_state", "active", (BankValueGetAsInt(BankLastCreated(), "game_state", "active") + 1));
     BankSave(BankLastCreated());
-    Wait(0.4, c_timeReal);
+    Wait(libEFA54406_gv_integration_write_window, c_timeReal);
     BankReload(BankLastCreated());
     BankWait(BankLastCreated());
     BankSave(BankLastCreated());
     libEFA54406_gv_bankwriteallowed = true;
-    Wait(0.2, c_timeReal);
+    Wait(libEFA54406_gv_game_write_window, c_timeReal);
     libEFA54406_gv_bankwriteallowed = false;
     TriggerSendEvent("execute_actions_global");
     return true;

@@ -720,7 +720,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             active_changed = self._record_game_state_active_value(game_state.get("active", 0))
             if active_changed:
                 # Notify action queue worker that a new active value was recorded
-                # This opens a 0.3s processing window for the next queued action
+                # This opens a 0.15s processing window for the next queued action
                 await self._notify_action_queue_state_changed()
                 # Update unique backup bank id (game stores 32-bit signed integers)
                 backup_bank_id = int(time.time() * 1000) % 2147483647
@@ -812,7 +812,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
 
     async def _skip_if_unsafe_bank_write_window(self) -> bool:
         elapsed_seconds = asyncio.get_running_loop().time() - self._game_state_active_last_changed_time
-        if elapsed_seconds < 0.3 and not self._has_written:
+        if elapsed_seconds < 0.15 and not self._has_written:
             # Can write to file
             return False
         # Out of write window
@@ -1620,21 +1620,21 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                     if not self._action_queue:
                         continue
 
-                    # Check if within 0.3s of the last active value change
+                    # Check if within 0.15s of the last active value change
                     loop = asyncio.get_running_loop()
                     now = loop.time()
                     last_change = self._game_state_active_last_changed_time
                     
-                    if (now - last_change) > 0.3:
+                    if (now - last_change) > 0.15:
                         await self._action_queue_condition.wait()
                         continue
 
-                    # Is within the 0.3s window
+                    # Is within the 0.15s window
                     action_command = self._action_queue.popleft()
 
                 await self._notify_action_queue_state_changed()
                 await self._execute_queued_action_command(action_command)
-                self._action_queue_blocked_until = asyncio.get_running_loop().time() + 1.5 # This should be more than one roundtrip time to avoid issues (guarantee actions and game have been updated from the last action)
+                self._action_queue_blocked_until = asyncio.get_running_loop().time() + 1.5 # This should be more than one roundtrip time + waiting for write window to avoid issues (guarantee actions and game have been updated from the last action)
                 await self._notify_action_queue_state_changed()
         except asyncio.CancelledError:
             pass
@@ -1789,7 +1789,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                     and self._game_state_active_timeout_handled_value != self._game_state_active_value
                 ):
                     elapsed_seconds = asyncio.get_running_loop().time() - self._game_state_active_last_changed_time
-                    if elapsed_seconds >= 2.5:
+                    if elapsed_seconds >= 2.0:
                         try:
                             if not self._game_is_paused:
                                 await self._send_neuro_context(
@@ -1798,7 +1798,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                                 self._game_is_paused = True
                                 self._game_state_active_timeout_handled_value = self._game_state_active_value
                                 await self._notify_action_queue_state_changed()
-                                self.print_line("game_state.active value has not changed for 2.5s; game is now paused.", 2)
+                                self.print_line("game_state.active value has not changed for 2.0s; game is now paused.", 2)
                         except Exception as exc:
                             self.print_line(f"Failed to pause game after active timeout: {exc}", 0)
                 await asyncio.sleep(0.5)

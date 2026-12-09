@@ -16,6 +16,8 @@
             <Item Type="Trigger" Library="EFA54406" Id="A0833DC2"/>
             <Item Type="Trigger" Library="EFA54406" Id="11875618"/>
             <Item Type="Variable" Library="EFA54406" Id="4AA9B1F8"/>
+            <Item Type="Variable" Library="EFA54406" Id="2B5D928D"/>
+            <Item Type="Variable" Library="EFA54406" Id="9D618D2F"/>
             <Item Type="Variable" Library="EFA54406" Id="AF6F81F5"/>
             <Item Type="Variable" Library="EFA54406" Id="184C9194"/>
             <Item Type="Variable" Library="EFA54406" Id="0013B462"/>
@@ -3508,6 +3510,26 @@
         <Element Type="Param" Id="076D32B9">
             <Value>true</Value>
             <ValueType Type="bool"/>
+        </Element>
+        <Element Type="Variable" Id="2B5D928D">
+            <VariableType>
+                <Type Value="fixed"/>
+            </VariableType>
+            <Value Type="Param" Library="EFA54406" Id="690488E4"/>
+        </Element>
+        <Element Type="Param" Id="690488E4">
+            <Value>0.2</Value>
+            <ValueType Type="fixed"/>
+        </Element>
+        <Element Type="Variable" Id="9D618D2F">
+            <VariableType>
+                <Type Value="fixed"/>
+            </VariableType>
+            <Value Type="Param" Library="EFA54406" Id="5352A9ED"/>
+        </Element>
+        <Element Type="Param" Id="5352A9ED">
+            <Value>0.2</Value>
+            <ValueType Type="fixed"/>
         </Element>
         <Element Type="Variable" Id="AF6F81F5">
             <VariableType>

@@ -406,8 +406,7 @@
     </Element>
     <Element Type="Param" Id="6D1991E1">
         <ParameterDef Type="ParamDef" Library="Ntve" Id="00000419"/>
-        <Value>0.4</Value>
-        <ValueType Type="fixed"/>
+        <Variable Type="Variable" Library="EFA54406" Id="952B7EDE"/>
     </Element>
     <Element Type="Param" Id="237731A7">
         <ParameterDef Type="ParamDef" Library="Ntve" Id="00000420"/>
@@ -472,8 +471,7 @@
     </Element>
     <Element Type="Param" Id="0F2D8AD4">
         <ParameterDef Type="ParamDef" Library="Ntve" Id="00000419"/>
-        <Value>0.2</Value>
-        <ValueType Type="fixed"/>
+        <Variable Type="Variable" Library="EFA54406" Id="F3ECD578"/>
     </Element>
     <Element Type="Param" Id="276765F4">
         <ParameterDef Type="ParamDef" Library="Ntve" Id="00000420"/>
