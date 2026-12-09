@@ -2,7 +2,7 @@
 ## How the integration works
 StarCraft 2 is able to read and write to bank files to share information over multiple maps, like during a campaign. The structure of these bank files is in XML format.
 
-Both the game and the integration communicate over this file with synchronised write windows to avoid write conflicts. When a map is loaded the game periodically checks the bank file and when specific values are found they trigger certain effects in-game. 
+Both the game and the integration communicate over this file with synchronised write windows to avoid write conflicts. When a map is loaded, the game periodically checks the bank file and when specific values are found, they trigger certain effects in-game. 
 
 The job of the integration is to convert values in the bank file into messages to Neuro and vice versa.
 
@@ -38,7 +38,7 @@ Every action command that was defined needs a section in the execution loop to t
 Step-by-step:
 - Don't allow any events in the game to write to the bank file while the bank file is checked
 - Store the updated bank backup id that the integration wrote to the bank file. This id will be used by the game to load the correct bank backup when it is loaded
-- If the integration was started during a mission or if it reconnects, it will set the startup_context flag to True. This triggers the startup_context event which can be used to give the integration context about the current situation
+- If the integration was started during a mission or if it reconnects, it will set the startup_context flag to True. This triggers the startup_context event, which can be used to give the integration context about the current situation
 - Set the displayed name provided by the connection. "Neuro-sama" will get coloured pink, "Evil Neuro" red and everything else also pink
 - Deal with all actions defined on a global level
 - Call the local part of the execution loop
@@ -61,12 +61,12 @@ These templates can be used to create or update action commands for Neuro. Use d
   - int(&lt;int&gt;, &lt;int&gt;) or float(&lt;float&gt;, &lt;float&gt;) for a type int or float in a range
   - str(&lt;str&gt;, ..., &lt;str&gt;) for a type string in a given list
   - string/regex=&lt;pattern&gt; for a type string with a given regex pattern (Example: string/regex=^[a-z0-9_-]{3,16}$)
-- action_uses: The amount of times Neuro can send the action command. Useful for abilities with limited uses. Negative action_uses means infinite uses. Can also be used for action forces but be careful to define the action and action force at the same time or the action might get used before the action force is active
+- action_uses: The amount of times Neuro can send the action command. Useful for abilities with limited uses. Negative action_uses means infinite uses. Can also be used for action forces, but be careful to define the action and action force at the same time or the action might get used before the action force is active
 
 ### Create Force Action
 <img src="CreateForceAction.jpg">
 
-This template is used to create a force action command for Neuro. Neuro is forced to use one action command. Only one force action should be active at any time. If the integration detects multiple active force actions they will be added to a queue and Neuro will only receive one and can only receive another after one of the actions from the force action is executed.
+This template is used to create a force action command for Neuro. Neuro is forced to use one action command. Only one force action should be active at any time. If the integration detects multiple active force actions, they will be added to a queue and Neuro will only receive one and can only receive another after one of the actions from the force action is executed.
 
 - force_action_name: The name of this force action command
 - action: The name/s of the action/s that Neuro should choose from, delimited by ",". The actions need to be active (Example: "action_1, action_2, action_3")
@@ -109,7 +109,7 @@ Prevent the trigger to be activated again.
 ### Handle the response
 <img src="RaynorExecuteAction.jpg">
 
-In the local execution loop handle the response from Neuro.
+In the local execution loop, handle the response from Neuro.
 
 </details>
 
@@ -121,7 +121,7 @@ In the local execution loop handle the response from Neuro.
 <img src="UnblockCommands.jpg">
 
 This trigger/function can be used to block or unblock commands during sections where Neuro should not have an effect on the game, like during a cutscene. 
-When unblocking the action queue can also be optionally cleared.
+When unblocking, the action queue can also be optionally cleared.
 
 ### Clear Queue
 <img src="ClearQueue.jpg">
@@ -153,14 +153,14 @@ Clean up and initialise the bank file at the start of a mission.
 ### Disable Achievements/Cheats
 <img src="DisableAchievementsCheats.jpg">
 
-Disable achievements at the start of a mission because this is a modded campaign which should not award in-game achievements.
+Disable achievements at the start of a mission because this is a modded campaign, which should not award in-game achievements.
 
 ### Clean Up
 <img src="CleanUp.jpg">
 
 Clean up the bank file and set "in_mission" to False, this is the signal for the integration that the mission ended.
 
-The game has problems writing to the bank file when the mission closes which leads to different outcomes for the bank file:
+The game has problems writing to the bank file when the mission closes, which leads to different outcomes for the bank file:
 - This works as intended and all but the "game_state" section is removed and "in_mission" = False
 - The bank file is deleted and then only the entry "in_mission" = False is created
 - The bank file is empty / doesn't exist anymore
