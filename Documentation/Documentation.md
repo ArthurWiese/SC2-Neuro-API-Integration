@@ -183,7 +183,7 @@ Create a backup of the current bank file before the game is saved. The integrati
 ### Init Load
 <img src="InitLoad.jpg">
 
-Restore the bank file to the state it was when the save was created and restart the execution loop.
+Restore the bank file to the state it was in when the save was created and restart the execution loop.
 
 ### Player Chat Message Context
 <img src="PlayerChatMessage.jpg">
