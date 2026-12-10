@@ -326,6 +326,7 @@ bool gt_Executeactionsmap_Func (bool testConds, bool runActions) {
     BankLoad("NeuroIntegration", 1);
     BankWait(BankLastCreated());
     if ((BankValueGetAsFlag(BankLastCreated(), "do_action", "decide_raynor_max_health") == true)) {
+        BankValueSetFromFlag(BankLastCreated(), "do_action", "decide_raynor_max_health", false);
         if ((BankValueGetAsFlag(BankLastCreated(), "do_action", "decide_raynor_max_health_arg_1") == true)) {
             UnitSetPropertyFixed(gv_raynor, c_unitPropLifeMax, 250.0);
             UIDisplayMessage(PlayerGroupAll(), c_messageAreaSubtitle, StringExternal("Param/Value/193F9419"));
@@ -334,19 +335,10 @@ bool gt_Executeactionsmap_Func (bool testConds, bool runActions) {
             UnitSetPropertyFixed(gv_raynor, c_unitPropLifeMax, 150.0);
             UIDisplayMessage(PlayerGroupAll(), c_messageAreaSubtitle, StringExternal("Param/Value/8DE49B57"));
         }
-        BankValueSetFromFlag(BankLastCreated(), "do_action", "decide_raynor_max_health", false);
         DialogSetVisible(gv_raynormaxhealthdecision, PlayerGroupAll(), false);
     }
 
-    BankValueSetFromInt(BankLastCreated(), "game_state", "active", (BankValueGetAsInt(BankLastCreated(), "game_state", "active") + 1));
     BankSave(BankLastCreated());
-    Wait(libEFA54406_gv_integration_write_window, c_timeReal);
-    BankReload(BankLastCreated());
-    BankWait(BankLastCreated());
-    BankSave(BankLastCreated());
-    libEFA54406_gv_bankwriteallowed = true;
-    Wait(libEFA54406_gv_game_write_window, c_timeReal);
-    libEFA54406_gv_bankwriteallowed = false;
     TriggerSendEvent("execute_actions_global");
     return true;
 }

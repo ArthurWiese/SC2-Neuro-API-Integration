@@ -21,7 +21,7 @@ void libEFA54406_InitVariables () {
     libEFA54406_InitVariables_completed = true;
 
     libEFA54406_gv_bankwriteallowed = true;
-    libEFA54406_gv_integration_write_window = 0.2;
+    libEFA54406_gv_integration_write_window = 0.1;
     libEFA54406_gv_game_write_window = 0.2;
     libEFA54406_gv_displayNameString = "Neuro-sama";
     libEFA54406_gv_displayNameText = StringExternal("Param/Value/lib_EFA54406_24CC6115");
@@ -336,9 +336,18 @@ bool libEFA54406_gt_Executeactionsglobal_Func (bool testConds, bool runActions) 
         return true;
     }
 
-    libEFA54406_gv_bankwriteallowed = false;
+    Wait(0.01, c_timeReal);
     BankLoad("NeuroIntegration", 1);
     BankWait(BankLastCreated());
+    libEFA54406_gv_bankwriteallowed = true;
+    Wait(libEFA54406_gv_game_write_window, c_timeReal);
+    libEFA54406_gv_bankwriteallowed = false;
+    BankValueSetFromInt(BankLastCreated(), "game_state", "active", (BankValueGetAsInt(BankLastCreated(), "game_state", "active") + 1));
+    BankSave(BankLastCreated());
+    Wait(libEFA54406_gv_integration_write_window, c_timeReal);
+    BankReload(BankLastCreated());
+    BankWait(BankLastCreated());
+    BankSave(BankLastCreated());
     libEFA54406_gv_currentbankbackupid = BankValueGetAsInt(BankLastCreated(), "game_state", "backup_bank_id");
     if ((BankValueGetAsFlag(BankLastCreated(), "game_state", "startup_context") == true)) {
         BankValueSetFromFlag(BankLastCreated(), "game_state", "startup_context", false);
@@ -367,7 +376,7 @@ bool libEFA54406_gt_Executeactionsglobal_Func (bool testConds, bool runActions) 
     }
 
     BankSave(BankLastCreated());
-    Wait(0.1, c_timeReal);
+    Wait(0.01, c_timeReal);
     TriggerSendEvent("execute_actions_map");
     return true;
 }
@@ -572,18 +581,25 @@ void libEFA54406_gt_ClearQueue_Init () {
 // Trigger: Init Load
 //--------------------------------------------------------------------------------------------------
 bool libEFA54406_gt_InitLoad_Func (bool testConds, bool runActions) {
+    // Variable Declarations
+    int lv_true_backup_id;
+
     // Automatic Variable Declarations
+    // Variable Initialization
+
     // Actions
     if (!runActions) {
         return true;
     }
 
+    lv_true_backup_id = libEFA54406_gv_currentbankbackupid;
     TriggerSendEvent("stop_execution");
-    BankRestore(libEFA54406_gv_neuroIntegration, 1, libEFA54406_gv_currentbankbackupid);
+    Wait(0.05, c_timeReal);
+    TriggerSendEvent("stop_execution");
+    Wait(0.05, c_timeReal);
+    BankRestore(libEFA54406_gv_neuroIntegration, 1, lv_true_backup_id);
     BankSave(libEFA54406_gv_neuroIntegration);
-    Wait(0.5, c_timeReal);
-    TriggerSendEvent("stop_execution");
-    Wait(0.5, c_timeReal);
+    Wait(1.0, c_timeReal);
     TriggerSendEvent("execute_actions_global");
     TriggerSendEvent("startup_context");
     return true;
@@ -593,6 +609,26 @@ bool libEFA54406_gt_InitLoad_Func (bool testConds, bool runActions) {
 void libEFA54406_gt_InitLoad_Init () {
     libEFA54406_gt_InitLoad = TriggerCreate("libEFA54406_gt_InitLoad_Func");
     TriggerAddEventLoadGameDone(libEFA54406_gt_InitLoad);
+}
+
+//--------------------------------------------------------------------------------------------------
+// Trigger: Save backup bank init
+//--------------------------------------------------------------------------------------------------
+bool libEFA54406_gt_Savebackupbankinit_Func (bool testConds, bool runActions) {
+    // Automatic Variable Declarations
+    // Actions
+    if (!runActions) {
+        return true;
+    }
+
+    TriggerSendEvent("save_backup_bank");
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+void libEFA54406_gt_Savebackupbankinit_Init () {
+    libEFA54406_gt_Savebackupbankinit = TriggerCreate("libEFA54406_gt_Savebackupbankinit_Func");
+    TriggerAddEventSaveGame(libEFA54406_gt_Savebackupbankinit);
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -612,7 +648,7 @@ bool libEFA54406_gt_Savebackupbank_Func (bool testConds, bool runActions) {
 //--------------------------------------------------------------------------------------------------
 void libEFA54406_gt_Savebackupbank_Init () {
     libEFA54406_gt_Savebackupbank = TriggerCreate("libEFA54406_gt_Savebackupbank_Func");
-    TriggerAddEventSaveGame(libEFA54406_gt_Savebackupbank);
+    TriggerAddEventGeneric(libEFA54406_gt_Savebackupbank, "save_backup_bank");
 }
 
 void libEFA54406_InitTriggers () {
@@ -626,6 +662,7 @@ void libEFA54406_InitTriggers () {
     libEFA54406_gt_BlockCommands_Init();
     libEFA54406_gt_ClearQueue_Init();
     libEFA54406_gt_InitLoad_Init();
+    libEFA54406_gt_Savebackupbankinit_Init();
     libEFA54406_gt_Savebackupbank_Init();
 }
 

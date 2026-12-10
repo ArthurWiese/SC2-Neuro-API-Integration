@@ -23,18 +23,7 @@
         <Action Type="FunctionCall" Id="EE4E52CE"/>
         <Action Type="Comment" Id="11154FB6"/>
         <Action Type="FunctionCall" Id="5D445857"/>
-        <Action Type="Comment" Id="80E4F16C"/>
-        <Action Type="FunctionCall" Id="B003BE66"/>
-        <Action Type="FunctionCall" Id="4C6EC0E8"/>
-        <Action Type="Comment" Id="A3DDFC7E"/>
-        <Action Type="FunctionCall" Id="F65176E3"/>
-        <Action Type="FunctionCall" Id="C518D293"/>
-        <Action Type="FunctionCall" Id="D5A2326A"/>
-        <Action Type="FunctionCall" Id="B038A8DD"/>
-        <Action Type="Comment" Id="E561905E"/>
-        <Action Type="FunctionCall" Id="9376BF07"/>
-        <Action Type="FunctionCall" Id="A7AB3BCC"/>
-        <Action Type="FunctionCall" Id="99899A76"/>
+        <Action Type="FunctionCall" Id="7E78EF7D"/>
         <Action Type="FunctionCall" Id="0DFAB020"/>
     </Element>
     <Element Type="FunctionCall" Id="E89E8E80">
@@ -79,10 +68,40 @@
     </Element>
     <Element Type="FunctionCall" Id="5D445857">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000137"/>
+        <FunctionCall Type="FunctionCall" Id="417DD9B2"/>
         <FunctionCall Type="FunctionCall" Id="8B58DD03"/>
         <FunctionCall Type="FunctionCall" Id="BE7062DD"/>
-        <FunctionCall Type="FunctionCall" Id="417DD9B2"/>
         <FunctionCall Type="FunctionCall" Id="1F7E2172"/>
+    </Element>
+    <Element Type="FunctionCall" Id="417DD9B2">
+        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000298"/>
+        <SubFunctionType Type="SubFuncType" Library="Ntve" Id="00000004"/>
+        <Parameter Type="Param" Id="3629B76A"/>
+        <Parameter Type="Param" Id="A7319B6C"/>
+        <Parameter Type="Param" Id="933BE497"/>
+        <Parameter Type="Param" Id="B14A0252"/>
+    </Element>
+    <Element Type="Param" Id="3629B76A">
+        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000553"/>
+        <FunctionCall Type="FunctionCall" Id="317C712C"/>
+    </Element>
+    <Element Type="FunctionCall" Id="317C712C">
+        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
+    </Element>
+    <Element Type="Param" Id="A7319B6C">
+        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000568"/>
+        <Value>false</Value>
+        <ValueType Type="bool"/>
+    </Element>
+    <Element Type="Param" Id="933BE497">
+        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000555"/>
+        <Value>decide_raynor_max_health</Value>
+        <ValueType Type="string"/>
+    </Element>
+    <Element Type="Param" Id="B14A0252">
+        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000554"/>
+        <Value>do_action</Value>
+        <ValueType Type="string"/>
     </Element>
     <Element Type="FunctionCall" Id="8B58DD03">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000137"/>
@@ -263,36 +282,6 @@
         <Value>true</Value>
         <ValueType Type="bool"/>
     </Element>
-    <Element Type="FunctionCall" Id="417DD9B2">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000298"/>
-        <SubFunctionType Type="SubFuncType" Library="Ntve" Id="00000004"/>
-        <Parameter Type="Param" Id="3629B76A"/>
-        <Parameter Type="Param" Id="A7319B6C"/>
-        <Parameter Type="Param" Id="933BE497"/>
-        <Parameter Type="Param" Id="B14A0252"/>
-    </Element>
-    <Element Type="Param" Id="3629B76A">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000553"/>
-        <FunctionCall Type="FunctionCall" Id="317C712C"/>
-    </Element>
-    <Element Type="FunctionCall" Id="317C712C">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="Param" Id="A7319B6C">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000568"/>
-        <Value>false</Value>
-        <ValueType Type="bool"/>
-    </Element>
-    <Element Type="Param" Id="933BE497">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000555"/>
-        <Value>decide_raynor_max_health</Value>
-        <ValueType Type="string"/>
-    </Element>
-    <Element Type="Param" Id="B14A0252">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000554"/>
-        <Value>do_action</Value>
-        <ValueType Type="string"/>
-    </Element>
     <Element Type="FunctionCall" Id="1F7E2172">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="72C1FB76"/>
         <SubFunctionType Type="SubFuncType" Library="Ntve" Id="00000004"/>
@@ -315,181 +304,16 @@
         <ParameterDef Type="ParamDef" Library="Ntve" Id="25A88BC6"/>
         <Preset Type="PresetValue" Library="Ntve" Id="00000121"/>
     </Element>
-    <Element Type="Comment" Id="80E4F16C">
-        <Comment>
-            Game is active check
-        </Comment>
-    </Element>
-    <Element Type="FunctionCall" Id="B003BE66">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000299"/>
-        <Parameter Type="Param" Id="B0A2893B"/>
-        <Parameter Type="Param" Id="CF5D717C"/>
-        <Parameter Type="Param" Id="77B9E297"/>
-        <Parameter Type="Param" Id="7257E35F"/>
-    </Element>
-    <Element Type="Param" Id="B0A2893B">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000556"/>
-        <FunctionCall Type="FunctionCall" Id="6F0A5D60"/>
-    </Element>
-    <Element Type="FunctionCall" Id="6F0A5D60">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="Param" Id="CF5D717C">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000569"/>
-        <ExpressionType Type="int"/>
-        <ExpressionText>~A~ + ~B~</ExpressionText>
-        <ExpressionParam Type="Param" Id="E34C586B"/>
-        <ExpressionParam Type="Param" Id="3EECA350"/>
-    </Element>
-    <Element Type="Param" Id="E34C586B">
-        <FunctionCall Type="FunctionCall" Id="E10150C6"/>
-        <ExpressionCode Value="A"/>
-    </Element>
-    <Element Type="FunctionCall" Id="E10150C6">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000305"/>
-        <Parameter Type="Param" Id="9BD9F366"/>
-        <Parameter Type="Param" Id="39BA44E0"/>
-        <Parameter Type="Param" Id="87D00F33"/>
-    </Element>
-    <Element Type="Param" Id="9BD9F366">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000532"/>
-        <FunctionCall Type="FunctionCall" Id="4F5A0563"/>
-    </Element>
-    <Element Type="FunctionCall" Id="4F5A0563">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="Param" Id="39BA44E0">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000534"/>
-        <Value>active</Value>
-        <ValueType Type="string"/>
-    </Element>
-    <Element Type="Param" Id="87D00F33">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000533"/>
-        <Value>game_state</Value>
-        <ValueType Type="string"/>
-    </Element>
-    <Element Type="Param" Id="3EECA350">
-        <Value>1</Value>
-        <ValueType Type="int"/>
-        <ExpressionCode Value="B"/>
-    </Element>
-    <Element Type="Param" Id="77B9E297">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000558"/>
-        <Value>active</Value>
-        <ValueType Type="string"/>
-    </Element>
-    <Element Type="Param" Id="7257E35F">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000557"/>
-        <Value>game_state</Value>
-        <ValueType Type="string"/>
-    </Element>
-    <Element Type="FunctionCall" Id="4C6EC0E8">
+    <Element Type="FunctionCall" Id="7E78EF7D">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000294"/>
-        <Parameter Type="Param" Id="EF2A7CEE"/>
+        <Parameter Type="Param" Id="0ECB3D05"/>
     </Element>
-    <Element Type="Param" Id="EF2A7CEE">
+    <Element Type="Param" Id="0ECB3D05">
         <ParameterDef Type="ParamDef" Library="Ntve" Id="00000501"/>
-        <FunctionCall Type="FunctionCall" Id="16B990AE"/>
+        <FunctionCall Type="FunctionCall" Id="210E1BED"/>
     </Element>
-    <Element Type="FunctionCall" Id="16B990AE">
+    <Element Type="FunctionCall" Id="210E1BED">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="Comment" Id="A3DDFC7E">
-        <Comment>
-            Integration can write to bank
-        </Comment>
-    </Element>
-    <Element Type="FunctionCall" Id="F65176E3">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000242"/>
-        <Parameter Type="Param" Id="6D1991E1"/>
-        <Parameter Type="Param" Id="237731A7"/>
-    </Element>
-    <Element Type="Param" Id="6D1991E1">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000419"/>
-        <Variable Type="Variable" Library="EFA54406" Id="952B7EDE"/>
-    </Element>
-    <Element Type="Param" Id="237731A7">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000420"/>
-        <Preset Type="PresetValue" Library="Ntve" Id="00000012"/>
-    </Element>
-    <Element Type="FunctionCall" Id="C518D293">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="D315D984"/>
-        <Parameter Type="Param" Id="E6F4E67D"/>
-    </Element>
-    <Element Type="Param" Id="E6F4E67D">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="44C11C53"/>
-        <FunctionCall Type="FunctionCall" Id="025B91CD"/>
-    </Element>
-    <Element Type="FunctionCall" Id="025B91CD">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="FunctionCall" Id="D5A2326A">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="17616294"/>
-        <Parameter Type="Param" Id="5B2FDACB"/>
-    </Element>
-    <Element Type="Param" Id="5B2FDACB">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="B6956915"/>
-        <FunctionCall Type="FunctionCall" Id="19ED00E5"/>
-    </Element>
-    <Element Type="FunctionCall" Id="19ED00E5">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="FunctionCall" Id="B038A8DD">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000294"/>
-        <Parameter Type="Param" Id="88E31CF7"/>
-    </Element>
-    <Element Type="Param" Id="88E31CF7">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000501"/>
-        <FunctionCall Type="FunctionCall" Id="CCDB3FC5"/>
-    </Element>
-    <Element Type="FunctionCall" Id="CCDB3FC5">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000279"/>
-    </Element>
-    <Element Type="Comment" Id="E561905E">
-        <Comment>
-            Game can write to bank
-        </Comment>
-    </Element>
-    <Element Type="FunctionCall" Id="9376BF07">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000136"/>
-        <Parameter Type="Param" Id="32E887E6"/>
-        <Parameter Type="Param" Id="7E339A0B"/>
-    </Element>
-    <Element Type="Param" Id="32E887E6">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000219"/>
-        <Variable Type="Variable" Library="EFA54406" Id="4AA9B1F8"/>
-    </Element>
-    <Element Type="Param" Id="7E339A0B">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000220"/>
-        <Value>true</Value>
-        <ValueType Type="bool"/>
-    </Element>
-    <Element Type="FunctionCall" Id="A7AB3BCC">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000242"/>
-        <Parameter Type="Param" Id="0F2D8AD4"/>
-        <Parameter Type="Param" Id="276765F4"/>
-    </Element>
-    <Element Type="Param" Id="0F2D8AD4">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000419"/>
-        <Variable Type="Variable" Library="EFA54406" Id="F3ECD578"/>
-    </Element>
-    <Element Type="Param" Id="276765F4">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000420"/>
-        <Preset Type="PresetValue" Library="Ntve" Id="00000012"/>
-    </Element>
-    <Element Type="FunctionCall" Id="99899A76">
-        <FunctionDef Type="FunctionDef" Library="Ntve" Id="00000136"/>
-        <Parameter Type="Param" Id="597F6B10"/>
-        <Parameter Type="Param" Id="77467893"/>
-    </Element>
-    <Element Type="Param" Id="597F6B10">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000219"/>
-        <Variable Type="Variable" Library="EFA54406" Id="4AA9B1F8"/>
-    </Element>
-    <Element Type="Param" Id="77467893">
-        <ParameterDef Type="ParamDef" Library="Ntve" Id="00000220"/>
-        <Value>false</Value>
-        <ValueType Type="bool"/>
     </Element>
     <Element Type="FunctionCall" Id="0DFAB020">
         <FunctionDef Type="FunctionDef" Library="Ntve" Id="9B76E7C9"/>

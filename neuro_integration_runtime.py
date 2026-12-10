@@ -66,6 +66,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._bank_natural_event_counter: int = 0
         self._backup_bank_id: int | None = None
         self._last_backup_bank_id: int | None = None
+        self._last_active_changed_bank_contents: bytes | None = None
         self._last_parsed_bank_data: dict[str, dict[str, Any]] = {}
         self._integration_startup: bool = True
         self._in_mission: bool | None = None
@@ -75,6 +76,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._last_game_state_active_value: int = 0
         self._game_state_active_last_changed_time: float = 0.0
         self._game_state_active_timeout_handled_value: int | None = None
+        self._integration_write_window: float = 0.1
         self._has_written: bool = True
         self._last_parsed_context: dict[str, Any] = {}
         self._active_force_groups: list[dict[tuple[list[str], str, str, bool, str]]] = []
@@ -498,9 +500,34 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                 if not backup_file.exists() or not backup_file.is_file():
                     await asyncio.sleep(0.1)
                     continue
-                id_to_use = self._last_backup_bank_id if self._last_backup_bank_id is not None else 1
-                
+
                 await asyncio.sleep(0.1)  # Wait for the game to finish writing the backup file
+
+                try:
+                    bank_data = parse_bank_file(backup_file)
+                except (OSError, ET.ParseError) as exc:
+                    self.print_line(f"Backup bank file is missing or corrupted after creation: {exc}", 2)
+                    bank_data = {}
+
+                game_state = bank_data.get("game_state")
+                if not isinstance(game_state, dict):
+                    try:
+                        # Fallback that hopefully works
+                        self.print_line(f"Invalid game state in backup bank file: {backup_file}", 2)
+                        backup_file.write_bytes(self._last_active_changed_bank_contents)
+                        current_loop_time = asyncio.get_running_loop().time()
+                        if current_loop_time - self._game_state_active_last_changed_time < self._integration_write_window:
+                            # Game hasn't saved the latest backup id yet
+                            id_to_use = self._last_backup_bank_id if self._last_backup_bank_id is not None else 1
+                        else:
+                            id_to_use = self._backup_bank_id if self._backup_bank_id is not None else 1
+                    except OSError as exc:
+                        self.print_line(f"Failed to restore backup bank from the last active-change bank: {exc}", 0)
+                        await asyncio.sleep(0.1)
+                        continue
+                else:
+                    id_to_use = game_state.get("backup_bank_id")
+
                 new_backup_name = backup_folder / f"NeuroIntegration_backup_{id_to_use}.SC2Bank"
                 try:
                     backup_file.rename(new_backup_name)
@@ -509,25 +536,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                     pass
                 except OSError as exc:
                     self.print_line(f"Failed to rename backup bank file: {exc}", 0)
-
-                # Manually copy to backup if game fails to create correct backup file
-                try:
-                    bank_data = parse_bank_file(new_backup_name)
-                except (FileNotFoundError, ET.ParseError):
-                    self.print_line("Backup bank file is missing or corrupted after creation; attempting manual copy from main bank file.", 2)
-                    try:
-                        new_backup_name.write_text(self._bank_file_path.read_text())
-                    except Exception as exc:
-                        self.print_line(f"Failed to manually copy bank file to backup: {exc}", 0)
-                    await asyncio.sleep(0.1)
-                    continue
-
-                if not bank_data or "game_state" not in bank_data:
-                    self.print_line("Backup bank file is missing or corrupted after creation; attempting manual copy from main bank file.", 2)
-                    try:
-                        new_backup_name.write_text(self._bank_file_path.read_text())
-                    except Exception as exc:
-                        self.print_line(f"Failed to manually copy bank file to backup: {exc}", 0)
                 
                 await asyncio.sleep(0.1)
             except asyncio.CancelledError:
@@ -720,15 +728,19 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             active_changed = self._record_game_state_active_value(game_state.get("active", 0))
             if active_changed:
                 # Notify action queue worker that a new active value was recorded
-                # This opens a 0.15s processing window for the next queued action
+                # This opens a 0.09s processing window for the next queued action
                 await self._notify_action_queue_state_changed()
+                try:
+                    self._last_active_changed_bank_contents = self._bank_file_path.read_bytes()
+                except OSError as exc:
+                    self.print_line(f"Could not cache the bank file for backup recovery: {exc}", 0)
                 # Update unique backup bank id (game stores 32-bit signed integers)
                 backup_bank_id = int(time.time() * 1000) % 2147483647
                 if backup_bank_id <= 0:
                     backup_bank_id = 1
                 update = {"game_state": {"backup_bank_id": backup_bank_id}}
                 await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
-                # Game will not have saved the backup id yet when it's saved, so the last id is the actual id that will be used
+                # Game might not have saved the backup bank id yet, last one also needs to be stored
                 self._last_backup_bank_id = self._backup_bank_id
                 self._backup_bank_id = backup_bank_id
                 if self._game_is_paused:
@@ -763,7 +775,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                 await self._send_neuro_context("Game is no longer blocking commands.")
         elif not self._game_is_blocking and new_is_blocking or self._game_is_blocking is None and new_is_blocking:
             self._game_is_blocking = True
-            await self._send_neuro_context("Probably entered a cutscene; Game is blocking and can't process action commands. " \
+            await self._send_neuro_context("Game is blocking action commands. " \
                                             "Commands will get added to a queue to be processed when the game unblocks.")
         elif self._game_is_blocking is None:
             self._game_is_blocking = new_is_blocking
@@ -812,7 +824,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
 
     async def _skip_if_unsafe_bank_write_window(self) -> bool:
         elapsed_seconds = asyncio.get_running_loop().time() - self._game_state_active_last_changed_time
-        if elapsed_seconds < 0.15 and not self._has_written:
+        if elapsed_seconds < (self._integration_write_window - 0.01) and not self._has_written:
             # Can write to file
             return False
         # Out of write window
@@ -1620,21 +1632,20 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                     if not self._action_queue:
                         continue
 
-                    # Check if within 0.15s of the last active value change
+                    # Check if within 0.09s of the last active value change
                     loop = asyncio.get_running_loop()
                     now = loop.time()
-                    last_change = self._game_state_active_last_changed_time
                     
-                    if (now - last_change) > 0.15:
+                    if (now - self._game_state_active_last_changed_time) > (self._integration_write_window - 0.01):
                         await self._action_queue_condition.wait()
                         continue
 
-                    # Is within the 0.15s window
+                    # Is within the 0.09s window
                     action_command = self._action_queue.popleft()
 
                 await self._notify_action_queue_state_changed()
                 await self._execute_queued_action_command(action_command)
-                self._action_queue_blocked_until = asyncio.get_running_loop().time() + 1.5 # This should be more than one roundtrip time + waiting for write window to avoid issues (guarantee actions and game have been updated from the last action)
+                self._action_queue_blocked_until = asyncio.get_running_loop().time() + 1.0 # This should be more than one roundtrip time + waiting for write window to avoid issues (guarantee actions and game have been updated from the last action)
                 await self._notify_action_queue_state_changed()
         except asyncio.CancelledError:
             pass
@@ -1793,7 +1804,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                         try:
                             if not self._game_is_paused:
                                 await self._send_neuro_context(
-                                    "Game is currently paused and can't process action commands. Commands will get added to a queue to be processed when the game is unpaused."
+                                    "Game is paused and can't process action commands. Commands will get added to a queue to be processed when the game is unpaused."
                                 )
                                 self._game_is_paused = True
                                 self._game_state_active_timeout_handled_value = self._game_state_active_value
@@ -1926,6 +1937,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._bank_natural_event_counter = 0
         self._backup_bank_id = None
         self._last_backup_bank_id = None
+        self._last_active_changed_bank_contents = None
         self._last_parsed_bank_data = {}
         self._integration_startup = True
         self._in_mission = None

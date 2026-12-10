@@ -434,7 +434,7 @@ class OCRRuntimeMixin:
         if any(character in message for character in message_must_not_contain):
             return None
 
-        name_start_blocklist = ["player", self._display_name.casefold(), "rank", "life", "shield", "energy", "kills"]
+        name_start_blocklist = ["player", self._display_name.casefold(), "rank", "life", "shield", "energy", "kills", "targets", "lle"]
         if any(name.casefold().startswith(blocked) for blocked in name_start_blocklist):
             return None
 

@@ -36,15 +36,16 @@ These two triggers periodically check the "do_action" section of the bank file f
 Every action command that was defined needs a section in the execution loop to trigger effects when the game receives a command from Neuro. Actions defined on a global level in the global part of the execution loop and actions defined on a map level in the local part of the exection loop.
 
 Step-by-step:
-- Don't allow any events in the game to write to the bank file while the bank file is checked
+- Open a write window that allows for the game to write to the bank file
+- After this window closes, don't allow any events in the game to write to the bank file. They need to wait for the next window to open
+- Update the "active" value. This is the signal for the integration that the game is not paused and also opens the write window for the integration to the bank file
 - Store the updated bank backup id that the integration wrote to the bank file. This id will be used by the game to load the correct bank backup when it is loaded
 - If the integration was started during a mission or if it reconnects, it will set the startup_context flag to True. This triggers the startup_context event, which can be used to give the integration context about the current situation
 - Set the displayed name provided by the connection. "Neuro-sama" will get coloured pink, "Evil Neuro" red and everything else also pink
 - Deal with all actions defined on a global level
 - Call the local part of the execution loop
 - Deal with all actions defined on a local level
-- Update the "active" value and save all changes made to the bank file. This is the signal for the integration that the game is not paused and also opens the write window for the integration to the bank file
-- Save changes made to the bank file by the integration and open a write window for the game to write to the bank file before calling the global part of the execution loop and repeat
+- Repeat
 
 When the game is paused this loop will get frozen, which leads to the "active" value not being updated and the integration noticing that the game is paused.
 
@@ -174,6 +175,7 @@ The integration can deal with all these cases.
 Stop the global and local execution loop.
 
 ### Save Backup
+<img src="SaveBackupBankInit.jpg">
 <img src="SaveBackupBank.jpg">
 
 Create a backup of the current bank file before the game is saved. The integration will rename the backup file with the correct backup id to be used when the game is loaded.
