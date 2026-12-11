@@ -85,7 +85,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._action_queue_condition: asyncio.Condition = asyncio.Condition()
         self._action_queue_blocked_until: float = 0.0
         self._bank_write_lock: asyncio.Lock | None = None
-        self._bank_update_in_progress: bool = False
         self._session_id: str | None = None
         self._character_id: str = "neuro"
         self._display_name: str = "Neuro-sama"
@@ -793,9 +792,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         possible_actions = bank_data.get("possible_actions", {})
         force_action = bank_data.get("force_action", {})
 
-        self._bank_update_in_progress = True
-        await self._notify_action_queue_state_changed()
-
         if self._integration_startup:
             self._integration_startup = False
             update = {"game_state": {"web_address": ""}}
@@ -818,8 +814,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
     
         await self._process_force_action(force_action)
     
-        self._bank_update_in_progress = False
-        await self._notify_action_queue_state_changed()
         # await asyncio.sleep(0.05) # This delay does not seem to be necessary
 
     async def _skip_if_unsafe_bank_write_window(self) -> bool:
@@ -1611,7 +1605,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                             or not self._in_mission
                             or self._game_is_paused
                             or self._game_is_blocking
-                            or self._bank_update_in_progress
                             or loop.time() < self._action_queue_blocked_until
                         )
                     ):
@@ -1954,7 +1947,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._action_queue_condition = asyncio.Condition()
         self._action_queue_blocked_until = 0.0
         self._bank_write_lock = None
-        self._bank_update_in_progress = False
         self._awaiting_neuro_response = False
         self._pending_non_silent_context_ids.clear()
         self._non_silent_context_send_id = 0
