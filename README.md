@@ -31,7 +31,20 @@ start
 ```
 transcript_db_path <...\AppData\Roaming\com.pais.handy\history.db>
 ```
-7. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and set the Tesseract executable path
+7. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) into the [TTS Voice Folder](TTS Voice) and set the voice name
+```
+voice_name <name>
+```
+You can configure the voice volume and voice speed
+```
+voice_volume <0-1>
+voice_speed <0.5-2.0>
+```
+If you want to use CUDA for TTS, install onnxruntime-gpu
+```
+pip install onnxruntime-gpu[cuda,cudnn]
+```
+8. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and set the Tesseract executable path
 ```
 tesseract_path <...\Tesseract-OCR\tesseract.exe>
 ```

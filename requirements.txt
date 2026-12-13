@@ -5,3 +5,4 @@ pytesseract
 protobuf
 watchdog
 websockets
+piper-tts

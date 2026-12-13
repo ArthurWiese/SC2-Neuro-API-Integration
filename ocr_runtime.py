@@ -29,6 +29,7 @@ class OCRRuntimeMixin:
     def _initialize_ocr_runtime(self) -> None:
         self._ocr_capture_task: asyncio.Task | None = None
         self._ocr_capture_regions: list[tuple[float, float, float, float]] | None = None
+        self._last_ocr_valid_text_time: float | None = None
         self._last_ocr_valid_strings: list[str | None] = [None] * OCR_REGION_COUNT
         self._last_ocr_observations: list[str | None] = [None] * OCR_REGION_COUNT
         self._previous_ocr_tokens: list[list[str] | None] = [None] * OCR_REGION_COUNT
@@ -438,6 +439,7 @@ class OCRRuntimeMixin:
         if any(name.casefold().startswith(blocked) for blocked in name_start_blocklist):
             return None
 
+        self._last_ocr_valid_text_time = time.monotonic()
         current = f"{name}: {message}"
         previous_valid = self._last_ocr_valid_strings[region_index]
         if previous_valid is not None:

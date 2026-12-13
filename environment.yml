@@ -10,3 +10,5 @@ dependencies:
   - protobuf
   - watchdog
   - websockets
+  - pip:
+      - piper-tts

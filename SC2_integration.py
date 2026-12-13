@@ -393,7 +393,10 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     ("transcript_db_path", "<path>", "Set the path to the Handy speech transcript database for voice context (...\\AppData\\Roaming\\com.pais.handy\\history.db)"),
                     ("tesseract_path", "<path>", "Set the path to the Tesseract OCR executable (...\\Tesseract-OCR\\tesseract.exe)"),
                     ("configure_ocr", "", f"Place {OCR_REGION_COUNT} screen regions for OCR"),
-                    ("auto_act_time", "<int/float>", "Automatically prompt Neuro to act every given time interval in seconds. Deactivated with 0. (Default: 0)"),
+                    ("voice_name", "<name>", "Set the Piper TTS voice model name from the TTS Voice folder for chat message TTS"),
+                    ("voice_volume", "<0-1>", "Set TTS volume from 0 to 1 (default: 1)"),
+                    ("voice_speed", "<0.5-2.0>", "Set TTS speed from 0.5 to 2.0. Lower is faster (default: 1)"),
+                    ("auto_act_time", "<int/float>", "Automatically prompt Neuro to act every given time interval in seconds. Deactivated with 0 (Default: 0)"),
                     # ("sc2_launch", "", "Launch StarCraft II and connect to API"),
                     # ("sc2_quit", "", "Quit StarCraft II"),
                     # ("sc2_disconnect", "", "Disconnect from StarCraft II API"),
@@ -492,6 +495,59 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                 if not self.is_windows:
                     return ["Error: tesseract_path is currently supported only on Windows."]
                 return self._set_tesseract_path(argument_text)
+
+            case "voice_name":
+                if not argument_text:
+                    current_name = self.voice_name or "not set (TTS disabled)"
+                    return [
+                        f"Current TTS voice name is {current_name}.",
+                        "Error: voice_name requires a model name. Usage: voice_name <name>",
+                    ]
+                error = await self._configure_tts_voice_name(argument_text)
+                if error is not None:
+                    return [error]
+                self._save_configuration("voice_name", self.voice_name)
+                return [f"TTS voice set to: {self.voice_name}"]
+
+            case "voice_volume":
+                if not argument_text:
+                    return [
+                        f"Current TTS volume is {self.voice_volume:g}.",
+                        "Error: voice_volume requires a number from 0 to 1. Usage: voice_volume <float>",
+                    ]
+                volume, error = self._parse_tts_setting(
+                    argument_text,
+                    "voice_volume",
+                    0.0,
+                    1.0,
+                )
+                if error is not None:
+                    return [error]
+                if volume is None:
+                    return ["Error: TTS volume is invalid."]
+                self.voice_volume = volume
+                self._save_configuration("voice_volume", self.voice_volume)
+                return [f"TTS volume set to: {self.voice_volume:g}"]
+
+            case "voice_speed":
+                if not argument_text:
+                    return [
+                        f"Current TTS speed is {self.voice_speed:g}.",
+                        "Error: voice_speed requires a number from 0.5 to 2.0. Usage: voice_speed <float>",
+                    ]
+                speed, error = self._parse_tts_setting(
+                    argument_text,
+                    "voice_speed",
+                    0.5,
+                    2.0,
+                )
+                if error is not None:
+                    return [error]
+                if speed is None:
+                    return ["Error: TTS speed is invalid."]
+                self.voice_speed = speed
+                self._save_configuration("voice_speed", self.voice_speed)
+                return [f"TTS speed set to: {self.voice_speed:g}"]
 
             case "neuro_url":
                 if not argument_text:
@@ -988,6 +1044,42 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     else:
                         self.print_line("Error: Configured Neuro URL is invalid", 0)
 
+                voice_name_cfg = config.get("voice_name")
+                if voice_name_cfg is not None:
+                    if not isinstance(voice_name_cfg, str):
+                        self.print_line("Error: Configured TTS voice name is invalid", 0)
+                    else:
+                        model_path, error = self._validate_tts_voice_name(voice_name_cfg)
+                        if error is not None:
+                            self.print_line(error, 0)
+                        elif model_path is not None:
+                            self.voice_name = voice_name_cfg.strip()
+                            self._tts_model_path = model_path
+                            self.print_line(f"Configured TTS voice: {self.voice_name}", 1)
+
+                for setting_name, minimum, maximum in (
+                    ("voice_volume", 0.0, 1.0),
+                    ("voice_speed", 0.5, 2.0),
+                ):
+                    setting_cfg = config.get(setting_name)
+                    if setting_cfg is None:
+                        continue
+                    setting_value, error = self._parse_tts_setting(
+                        setting_cfg,
+                        setting_name,
+                        minimum,
+                        maximum,
+                    )
+                    if error is not None:
+                        self.print_line(error.replace("Error:", "Error: Configured"), 0)
+                    elif setting_value is not None:
+                        setattr(self, setting_name, setting_value)
+                        self.print_line(
+                            f"Configured TTS {setting_name.removeprefix('voice_')}: "
+                            f"{setting_value:g}",
+                            1,
+                        )
+
                 verbosity_cfg = config.get("verbosity")
                 if verbosity_cfg is not None:
                     try:
@@ -1023,6 +1115,23 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                         self.print_line(f"Error: Configured OCR regions are invalid: {exc}", 0)
         except (json.JSONDecodeError, IOError):
             self.print_line("Error: Could not read configure.json", 0)
+
+    @staticmethod
+    def _parse_tts_setting(
+        value: object,
+        setting_name: str,
+        minimum: float,
+        maximum: float,
+    ) -> tuple[float | None, str | None]:
+        if isinstance(value, bool):
+            return None, f"Error: {setting_name} must be a number from {minimum:g} to {maximum:g}."
+        try:
+            parsed_value = float(value)
+        except (OverflowError, TypeError, ValueError):
+            return None, f"Error: {setting_name} must be a number from {minimum:g} to {maximum:g}."
+        if not math.isfinite(parsed_value) or not minimum <= parsed_value <= maximum:
+            return None, f"Error: {setting_name} must be a number from {minimum:g} to {maximum:g}."
+        return parsed_value, None
 
     @staticmethod
     def _parse_ocr_regions(configuration_data: object) -> list[tuple[float, float, float, float]]:

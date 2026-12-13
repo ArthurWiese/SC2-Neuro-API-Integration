@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 import psutil
 
 from ocr_runtime import OCRRuntimeMixin
+from tts_runtime import PiperTTSRuntimeMixin
 
 from bank_file_io import (
     BankFileEventHandler,
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from SC2_integration import TerminalApp
 
 
-class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
+class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
     def _runtime_init(self) -> None:
         self._neuro_builder = getattr(self, "_neuro_builder", None)
         if self._neuro_builder is None:
@@ -42,6 +43,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self.integration_running: bool = False
         self._integration_task: asyncio.Task | None = None
         self._initialize_ocr_runtime()
+        self._initialize_tts_runtime()
         self._integration_stop_event: asyncio.Event | None = None
         self._neuro_session: aiohttp.ClientSession | None = None
         self._neuro_ws: aiohttp.ClientWebSocketResponse | None = None
@@ -315,6 +317,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                             continue
                         new_text = self._filter_ocr_text(index, text)
                         if new_text is not None:
+                            self._wake_auto_act_task()
                             await self._send_neuro_context(new_text, silent=True)
                 if capture_failed:
                     self.print_line("OCR screen capture recovered.", 1)
@@ -1147,6 +1150,10 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             and bool(self._active_actions)
             and not self._active_force_groups
             and len(self._action_queue) <= 1
+            and (
+                self._last_ocr_valid_text_time is None
+                or time.monotonic() - self._last_ocr_valid_text_time >= 2.0
+            )
         )
 
     async def _auto_act(self) -> None:
@@ -1180,7 +1187,24 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
                         pass
                     continue
 
-                if interval <= 0 or not self._auto_act_conditions_met():
+                if interval <= 0:
+                    await self._auto_act_wakeup_event.wait()
+                    continue
+
+                if not self._auto_act_conditions_met():
+                    if self._last_ocr_valid_text_time is not None:
+                        ocr_quiet_period_remaining = (
+                            self._last_ocr_valid_text_time + 2.0 - time.monotonic()
+                        )
+                        if ocr_quiet_period_remaining > 0:
+                            try:
+                                await asyncio.wait_for(
+                                    self._auto_act_wakeup_event.wait(),
+                                    timeout=ocr_quiet_period_remaining,
+                                )
+                            except asyncio.TimeoutError:
+                                pass
+                            continue
                     await self._auto_act_wakeup_event.wait()
                     continue
 
@@ -1705,6 +1729,10 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             self.print_line(f"Failed to write queued action request to bank file: {exc}", 0)
             await self._send_neuro_context(f"Queued action could not be executed: {self._format_action_command_for_context(action_command)}.")
             return
+
+        if action_name == "chat_message":
+            message_text = action_args.get("arg_1") if isinstance(action_args, dict) else None
+            await self._start_chat_message_tts(message_text)
         
         # Allow new action forces to be sent to Neuro
         if self._active_force_groups and action_name in list(self._active_force_groups[0].values())[0][0]:
@@ -1713,7 +1741,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
             except Exception as exc:
                 self.print_line(f"Failed to clear force action group after executing queued action: {exc}", 0)
             finally:
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.3)
                 self._active_force_groups = []
 
     def _is_sc2_running_sync(self) -> bool:
@@ -1833,6 +1861,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         self._pending_non_silent_context_ids.clear()
         self._reset_auto_act_timer()
         await self._notify_action_queue_state_changed()
+        await self._stop_chat_message_tts()
 
     async def _cleanup_bank_file(self) -> None:
         if self._bank_file_path is not None:
@@ -1844,6 +1873,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin):
         await self._cleanup_communication()
 
     async def _cleanup_integration_runtime(self) -> None:
+        await self._stop_chat_message_tts()
+
         if self._auto_act_task is not None:
             self._auto_act_task.cancel()
             try:
