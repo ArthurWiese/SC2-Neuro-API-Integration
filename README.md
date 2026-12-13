@@ -31,7 +31,7 @@ start
 ```
 transcript_db_path <...\AppData\Roaming\com.pais.handy\history.db>
 ```
-7. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) into the [TTS Voice Folder](TTS Voice) and set the voice name
+7. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) into the [TTS Voice Folder](TTS_Voice) and set the voice name
 ```
 voice_name <name>
 ```

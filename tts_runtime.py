@@ -10,7 +10,7 @@ from typing import Any
 
 class PiperTTSRuntimeMixin:
     def _initialize_tts_runtime(self) -> None:
-        self._tts_voice_folder = Path(__file__).resolve().parent / "TTS Voice"
+        self._tts_voice_folder = Path(__file__).resolve().parent / "TTS_Voice"
         self.voice_name: str | None = None
         self.voice_volume: float = 1.0
         self.voice_speed: float = 1.0
