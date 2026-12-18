@@ -513,7 +513,7 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                 if not argument_text:
                     return [
                         f"Current TTS volume is {self.voice_volume:g}.",
-                        "Error: voice_volume requires a number from 0 to 1. Usage: voice_volume <float>",
+                        "Error: voice_volume requires a number from 0 to 1. Usage: voice_volume <0-1>",
                     ]
                 volume, error = self._parse_tts_setting(
                     argument_text,
@@ -533,7 +533,7 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                 if not argument_text:
                     return [
                         f"Current TTS speed is {self.voice_speed:g}.",
-                        "Error: voice_speed requires a number from 0.5 to 2.0. Usage: voice_speed <float>",
+                        "Error: voice_speed requires a number from 0.5 to 2.0. Usage: voice_speed <0.5-2.0>. Lower is faster",
                     ]
                 speed, error = self._parse_tts_setting(
                     argument_text,

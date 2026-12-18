@@ -17,6 +17,7 @@ class PiperTTSRuntimeMixin:
         self._tts_model_path: Path | None = None
         self._tts_voice: Any | None = None
         self._tts_voice_lock = threading.Lock()
+        self._tts_warmup_task: asyncio.Task[None] | None = None
         self._chat_message_tts_task: asyncio.Task[None] | None = None
         self._tts_cuda_warning_logged = False
 
@@ -52,12 +53,64 @@ class PiperTTSRuntimeMixin:
             return "Error: TTS voice model is invalid."
 
         await self._stop_chat_message_tts()
+        await self._wait_for_tts_warmup()
         with self._tts_voice_lock:
             self.voice_name = name
             self._tts_model_path = model_path
             self._tts_voice = None
+        self._schedule_tts_warmup()
 
         return None
+
+    def _schedule_tts_warmup(self) -> None:
+        if (
+            not self.is_windows
+            or self.voice_name is None
+            or self._tts_model_path is None
+            or (self._tts_warmup_task is not None and not self._tts_warmup_task.done())
+        ):
+            return
+
+        self._tts_warmup_task = asyncio.create_task(
+            self._warmup_tts_voice(),
+            name="neuro-chat-message-tts-warmup",
+        )
+
+    async def _wait_for_tts_warmup(self) -> None:
+        task = self._tts_warmup_task
+        if task is not None and task is not asyncio.current_task():
+            await task
+
+    async def _warmup_tts_voice(self) -> None:
+        wav_path: Path | None = None
+        current_task = asyncio.current_task()
+        try:
+            with tempfile.NamedTemporaryFile(
+                prefix="sc2_neuro_tts_warmup_",
+                suffix=".wav",
+                delete=False,
+            ) as wav_file:
+                wav_path = Path(wav_file.name)
+
+            providers, cuda_error = await asyncio.to_thread(
+                self._synthesize_chat_message,
+                "Warm up.",
+                wav_path,
+                threading.Event(),
+                self.voice_volume,
+                self.voice_speed,
+            )
+            self._warn_if_tts_using_cpu(providers, cuda_error)
+        except (ImportError, OSError, RuntimeError, TypeError, ValueError, wave.Error) as exc:
+            self.print_line(f"Piper TTS warm-up failed: {exc}", 0)
+        finally:
+            if wav_path is not None:
+                try:
+                    wav_path.unlink(missing_ok=True)
+                except OSError as exc:
+                    self.print_line(f"Could not remove temporary TTS warm-up audio: {exc}", 0)
+            if self._tts_warmup_task is current_task:
+                self._tts_warmup_task = None
 
     async def _start_chat_message_tts(self, text: object) -> None:
         await self._stop_chat_message_tts()
@@ -78,6 +131,7 @@ class PiperTTSRuntimeMixin:
             )
             return
 
+        await self._wait_for_tts_warmup()
         self._chat_message_tts_task = asyncio.create_task(
             self._synthesize_and_play_chat_message(text.strip()),
             name="neuro-chat-message-tts",
@@ -133,13 +187,7 @@ class PiperTTSRuntimeMixin:
             )
             providers, cuda_error = await asyncio.shield(synthesis_task)
 
-            if "CUDAExecutionProvider" not in providers and not self._tts_cuda_warning_logged:
-                reason = cuda_error or "ONNX Runtime did not activate its CUDA provider."
-                self.print_line(
-                    f"Piper TTS is using the CPU because CUDA is unavailable: {reason}",
-                    0,
-                )
-                self._tts_cuda_warning_logged = True
+            self._warn_if_tts_using_cpu(providers, cuda_error)
 
             with wave.open(str(wav_path), "rb") as wav_file:
                 duration = wav_file.getnframes() / wav_file.getframerate()
@@ -174,6 +222,14 @@ class PiperTTSRuntimeMixin:
                     self.print_line(f"Could not remove temporary TTS audio file: {exc}", 0)
             if self._chat_message_tts_task is asyncio.current_task():
                 self._chat_message_tts_task = None
+
+    def _warn_if_tts_using_cpu(self, providers: list[str], cuda_error: str | None) -> None:
+        if "CUDAExecutionProvider" in providers or self._tts_cuda_warning_logged:
+            return
+
+        reason = cuda_error or "ONNX Runtime did not activate its CUDA provider."
+        self.print_line(f"Piper TTS is using the CPU because CUDA is unavailable: {reason}", 0)
+        self._tts_cuda_warning_logged = True
 
     def _synthesize_chat_message(
         self,

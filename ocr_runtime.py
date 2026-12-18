@@ -431,7 +431,7 @@ class OCRRuntimeMixin:
             or message_ending[-1] not in ".,:;?!…-—"
         ):
             return None
-        message_must_not_contain = ["<", ">", "=", "»", "«"]
+        message_must_not_contain = ["=", "»", "«"]
         if any(character in message for character in message_must_not_contain):
             return None
 

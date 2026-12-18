@@ -79,6 +79,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         self._game_state_active_last_changed_time: float = 0.0
         self._game_state_active_timeout_handled_value: int | None = None
         self._integration_write_window: float = 0.1
+        self._command_mode_action_unregister_pending: bool = False
+        self._command_mode_action_unregister_task: asyncio.Task[None] | None = None
         self._has_written: bool = True
         self._last_parsed_context: dict[str, Any] = {}
         self._active_force_groups: list[dict[tuple[list[str], str, str, bool, str]]] = []
@@ -109,6 +111,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         self._integration_stop_event = asyncio.Event()
         self._bank_write_lock = asyncio.Lock()
         self._action_queue_blocked_until = 0.0
+        self._schedule_tts_warmup()
         self._integration_task = asyncio.create_task(self._integration_worker(), name="neuro-integration-worker")
         self.integration_running = True
 
@@ -588,11 +591,13 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
                             self._command_mode_active = True
                             self._wake_auto_act_task()
                             self.print_line("Command Mode is active.", 2)
+                            self._request_command_mode_action_unregistration()
                         else:
                             if self._command_mode_active and not command_mode:
                                 self._command_mode_active = False
                                 self._wake_auto_act_task()
                                 self.print_line("Command Mode is no longer active.", 2)
+                                self._request_command_mode_action_unregistration()
                 if self._in_mission:
                     await asyncio.sleep(0.5)
                 else:
@@ -602,7 +607,80 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             except (FileNotFoundError, ET.ParseError, OSError) as exc:
                 self.print_line(f"Ability bank monitor error: {exc}", 0)
                 await asyncio.sleep(0.1)
-    
+
+    def _request_command_mode_action_unregistration(self) -> None:
+        self._cancel_pending_command_mode_action_unregistration()
+        if not self._active_actions or self._in_mission is not True:
+            return
+
+        self._command_mode_action_unregister_pending = True
+        active_changed_time = self._game_state_active_last_changed_time
+        loop = asyncio.get_running_loop()
+        if active_changed_time != 0.0 and loop.time() < active_changed_time + self._integration_write_window:
+            self._schedule_command_mode_action_unregistration()
+
+    def _schedule_command_mode_action_unregistration(self) -> None:
+        if not self._command_mode_action_unregister_pending:
+            return
+        if not self._active_actions or self._in_mission is not True:
+            self._cancel_pending_command_mode_action_unregistration()
+            return
+
+        active_changed_time = self._game_state_active_last_changed_time
+        if active_changed_time == 0.0:
+            return
+
+        task = self._command_mode_action_unregister_task
+        if task is not None and not task.done():
+            task.cancel()
+        self._command_mode_action_unregister_task = asyncio.create_task(
+            self._unregister_active_actions_at_write_window_end(
+                active_changed_time,
+                self._in_mission,
+            ),
+            name="command-mode-action-unregister",
+        )
+
+    async def _unregister_active_actions_at_write_window_end(
+        self,
+        active_changed_time: float,
+        mission_state: bool,
+    ) -> None:
+        current_task = asyncio.current_task()
+        try:
+            deadline = active_changed_time + self._integration_write_window
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining > 0:
+                await asyncio.sleep(remaining)
+
+            if self._command_mode_action_unregister_task is not current_task:
+                return
+            if (
+                not self._command_mode_action_unregister_pending
+                or not self._active_actions
+                or self._in_mission is not mission_state
+            ):
+                self._command_mode_action_unregister_pending = False
+                return
+
+            self._command_mode_action_unregister_pending = False
+            self._command_mode_action_unregister_task = None
+            await self._unregister_all_active_actions()
+        except asyncio.CancelledError:
+            raise
+        except (aiohttp.ClientError, OSError, RuntimeError, ValueError) as exc:
+            self.print_line(f"Failed to unregister active actions after Command Mode changed: {exc}", 0)
+        finally:
+            if self._command_mode_action_unregister_task is current_task:
+                self._command_mode_action_unregister_task = None
+
+    def _cancel_pending_command_mode_action_unregistration(self) -> None:
+        self._command_mode_action_unregister_pending = False
+        task = self._command_mode_action_unregister_task
+        self._command_mode_action_unregister_task = None
+        if task is not None and not task.done():
+            task.cancel()
+
     async def _monitor_bank_changes(self) -> None:
         if self.banks_path is None or self._bank_file_path is None:
             raise RuntimeError("banks_path or bank file path is not configured")
@@ -729,6 +807,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         if new_in_mission:
             active_changed = self._record_game_state_active_value(game_state.get("active", 0))
             if active_changed:
+                await asyncio.sleep(0.02)
+                self._schedule_command_mode_action_unregistration()
                 # Notify action queue worker that a new active value was recorded
                 # This opens a 0.09s processing window for the next queued action
                 await self._notify_action_queue_state_changed()
@@ -764,6 +844,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         elif not self._in_mission and new_in_mission or self._in_mission is None and new_in_mission:
             if self._last_game_state_active_value == 0:
                 return  # Only send enter mission context if game is not paused when starting the integration
+            self._cancel_pending_command_mode_action_unregistration()
             self._in_mission = True
             in_mission_init = True
             self._reset_auto_act_timer()
@@ -869,6 +950,9 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         if not web_address.strip():
             return
 
+        update = {"game_state": {"web_address": ""}}
+        await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
+
         valid_address = True
         web_address = web_address.strip()
         try:
@@ -888,9 +972,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         if valid_address:
             self.print_line(f"Opening web address in browser: {web_address}", 2)
             webbrowser.open(web_address)
-        update = {"game_state": {"web_address": ""}}
-        await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
-        return
 
     async def _update_game_context(self, game_context: dict[str, Any]) -> None:
         if not isinstance(game_context, dict) or self._bank_file_path is None:
@@ -1015,6 +1096,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
     def _build_action_schema(self, action_name: str, possible_actions: dict[str, Any]) -> dict[str, Any]:
         argument_entries: list[tuple[int, str]] = []
         prefix = f"{action_name}_arg_"
+        include_optional_message = not self._command_mode_active and action_name != "chat_message"
 
         for key, value in possible_actions.items():
             if not key.startswith(prefix):
@@ -1026,7 +1108,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
                 continue
             argument_entries.append((int(suffix), value.strip()))
 
-        if not argument_entries:
+        if not argument_entries and not include_optional_message:
             return {}
 
         argument_entries.sort(key=lambda item: item[0])
@@ -1037,6 +1119,9 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             argument_name = f"arg_{index}"
             properties[argument_name] = self._json_schema_for_bank_type(expected_type)
             required.append(argument_name)
+
+        if include_optional_message:
+            properties["optional_message"] = {"type": "string"}
 
         return {
             "type": "object",
@@ -1258,8 +1343,11 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             self._action_queue = deque(action for action in self._action_queue if action.get("name") not in action_names)
         for name in action_names:
             self._active_actions.pop(name, None)
+        if not self._active_actions:
+            self._cancel_pending_command_mode_action_unregistration()
 
     async def _unregister_all_active_actions(self) -> None:
+        self._cancel_pending_command_mode_action_unregistration()
         if not self._active_actions:
             return
 
@@ -1489,24 +1577,29 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
 
     def _parse_action_arguments(self, raw_data: Any, schema: dict[str, Any] | None = None) -> dict[str, Any] | None | Exception:
         if raw_data is None:
-            if schema:
+            if not schema:
+                return None
+            if schema.get("required"):
                 return ValueError("missing action arguments")
-            return None
-        if isinstance(raw_data, dict):
+            arguments: dict[str, Any] = {}
+        elif isinstance(raw_data, dict):
             arguments = raw_data
         elif isinstance(raw_data, str):
             stripped = raw_data.strip()
             if stripped == "" or stripped.lower() == "null":
-                if schema:
+                if not schema:
+                    return None
+                if schema.get("required"):
                     return ValueError("missing action arguments")
-                return None
-            try:
-                decoded = json.loads(stripped)
-            except json.JSONDecodeError as exc:
-                return exc
-            if not isinstance(decoded, dict):
-                return ValueError("arguments must decode to a JSON object")
-            arguments = decoded
+                arguments = {}
+            else:
+                try:
+                    decoded = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    return exc
+                if not isinstance(decoded, dict):
+                    return ValueError("arguments must decode to a JSON object")
+                arguments = decoded
         else:
             return ValueError("arguments must be JSON object text")
 
@@ -1693,6 +1786,11 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         updates: dict[str, dict[str, Any]] = {"do_action": {action_name: True}}
         if isinstance(action_args, dict):
             for argument_name, argument_value in action_args.items():
+                if argument_name == "optional_message":
+                    if argument_value:
+                        updates["do_action"]["chat_message"] = True
+                        updates["do_action"]["chat_message_arg_1"] = argument_value
+                    continue
                 updates["do_action"][f"{action_name}_{argument_name}"] = argument_value
 
         action_definition = self._active_actions.get(action_name)
@@ -1733,6 +1831,10 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         if action_name == "chat_message":
             message_text = action_args.get("arg_1") if isinstance(action_args, dict) else None
             await self._start_chat_message_tts(message_text)
+        elif isinstance(action_args, dict):
+            comment = action_args.get("optional_message")
+            if isinstance(comment, str) and comment.strip():
+                await self._start_chat_message_tts(comment)
         
         # Allow new action forces to be sent to Neuro
         if self._active_force_groups and action_name in list(self._active_force_groups[0].values())[0][0]:
@@ -1873,7 +1975,9 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         await self._cleanup_communication()
 
     async def _cleanup_integration_runtime(self) -> None:
+        self._cancel_pending_command_mode_action_unregistration()
         await self._stop_chat_message_tts()
+        await self._wait_for_tts_warmup()
 
         if self._auto_act_task is not None:
             self._auto_act_task.cancel()

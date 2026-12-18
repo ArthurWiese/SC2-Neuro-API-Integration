@@ -193,4 +193,4 @@ Everytime a player sends a message into chat, send a context command to Neuro.
 
 ## Some notes
 - Despite all efforts there might still be rare cases where the bank file or the backup bank file is not in a state that it should be in, leading to unintended behaviour. Restarting the mission should reset everything
-- There is a low chance for a manual save to be corrupted and break the integration upon loading it
+- There is a low chance for a save to be corrupted and break the integration upon loading it
