@@ -730,23 +730,21 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         if new_in_mission:
             active_changed = self._record_game_state_active_value(game_state.get("active", 0))
             if active_changed:
-                await asyncio.sleep(0.02)
-                # Notify action queue worker that a new active value was recorded
-                # This opens a 0.09s processing window for the next queued action
-                await self._notify_action_queue_state_changed()
-                try:
-                    self._last_active_changed_bank_contents = self._bank_file_path.read_bytes()
-                except OSError as exc:
-                    self.print_line(f"Could not cache the bank file for backup recovery: {exc}", 0)
                 # Update unique backup bank id (game stores 32-bit signed integers)
                 backup_bank_id = int(time.time() * 1000) % 2147483647
                 if backup_bank_id <= 0:
                     backup_bank_id = 1
-                update = {"game_state": {"backup_bank_id": backup_bank_id}}
-                await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
                 # Game might not have saved the backup bank id yet, last one also needs to be stored
                 self._last_backup_bank_id = self._backup_bank_id
                 self._backup_bank_id = backup_bank_id
+                try:
+                    self._last_active_changed_bank_contents = self._bank_file_path.read_bytes()
+                except OSError as exc:
+                    self.print_line(f"Could not cache the bank file for backup recovery: {exc}", 0)
+                # Wait before writing to the bank file
+                await asyncio.sleep(0.01)
+                update = {"game_state": {"backup_bank_id": backup_bank_id}}
+                await self._run_serialised_bank_write(lambda: write_bank_values(self._bank_file_path, update))
                 if self._game_is_paused:
                     self._game_is_paused = False
                     await self._send_neuro_context("Game is now unpaused.")
