@@ -79,8 +79,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         self._game_state_active_last_changed_time: float = 0.0
         self._game_state_active_timeout_handled_value: int | None = None
         self._integration_write_window: float = 0.1
-        self._command_mode_action_unregister_pending: bool = False
-        self._command_mode_action_unregister_task: asyncio.Task[None] | None = None
         self._has_written: bool = True
         self._last_parsed_context: dict[str, Any] = {}
         self._active_force_groups: list[dict[tuple[list[str], str, str, bool, str]]] = []
@@ -591,13 +589,11 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
                             self._command_mode_active = True
                             self._wake_auto_act_task()
                             self.print_line("Command Mode is active.", 2)
-                            self._request_command_mode_action_unregistration()
                         else:
                             if self._command_mode_active and not command_mode:
                                 self._command_mode_active = False
                                 self._wake_auto_act_task()
                                 self.print_line("Command Mode is no longer active.", 2)
-                                self._request_command_mode_action_unregistration()
                 if self._in_mission:
                     await asyncio.sleep(0.5)
                 else:
@@ -607,79 +603,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             except (FileNotFoundError, ET.ParseError, OSError) as exc:
                 self.print_line(f"Ability bank monitor error: {exc}", 0)
                 await asyncio.sleep(0.1)
-
-    def _request_command_mode_action_unregistration(self) -> None:
-        self._cancel_pending_command_mode_action_unregistration()
-        if not self._active_actions or self._in_mission is not True:
-            return
-
-        self._command_mode_action_unregister_pending = True
-        active_changed_time = self._game_state_active_last_changed_time
-        loop = asyncio.get_running_loop()
-        if active_changed_time != 0.0 and loop.time() < active_changed_time + self._integration_write_window:
-            self._schedule_command_mode_action_unregistration()
-
-    def _schedule_command_mode_action_unregistration(self) -> None:
-        if not self._command_mode_action_unregister_pending:
-            return
-        if not self._active_actions or self._in_mission is not True:
-            self._cancel_pending_command_mode_action_unregistration()
-            return
-
-        active_changed_time = self._game_state_active_last_changed_time
-        if active_changed_time == 0.0:
-            return
-
-        task = self._command_mode_action_unregister_task
-        if task is not None and not task.done():
-            task.cancel()
-        self._command_mode_action_unregister_task = asyncio.create_task(
-            self._unregister_active_actions_at_write_window_end(
-                active_changed_time,
-                self._in_mission,
-            ),
-            name="command-mode-action-unregister",
-        )
-
-    async def _unregister_active_actions_at_write_window_end(
-        self,
-        active_changed_time: float,
-        mission_state: bool,
-    ) -> None:
-        current_task = asyncio.current_task()
-        try:
-            deadline = active_changed_time + self._integration_write_window
-            remaining = deadline - asyncio.get_running_loop().time()
-            if remaining > 0:
-                await asyncio.sleep(remaining)
-
-            if self._command_mode_action_unregister_task is not current_task:
-                return
-            if (
-                not self._command_mode_action_unregister_pending
-                or not self._active_actions
-                or self._in_mission is not mission_state
-            ):
-                self._command_mode_action_unregister_pending = False
-                return
-
-            self._command_mode_action_unregister_pending = False
-            self._command_mode_action_unregister_task = None
-            await self._unregister_all_active_actions()
-        except asyncio.CancelledError:
-            raise
-        except (aiohttp.ClientError, OSError, RuntimeError, ValueError) as exc:
-            self.print_line(f"Failed to unregister active actions after Command Mode changed: {exc}", 0)
-        finally:
-            if self._command_mode_action_unregister_task is current_task:
-                self._command_mode_action_unregister_task = None
-
-    def _cancel_pending_command_mode_action_unregistration(self) -> None:
-        self._command_mode_action_unregister_pending = False
-        task = self._command_mode_action_unregister_task
-        self._command_mode_action_unregister_task = None
-        if task is not None and not task.done():
-            task.cancel()
 
     async def _monitor_bank_changes(self) -> None:
         if self.banks_path is None or self._bank_file_path is None:
@@ -808,7 +731,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             active_changed = self._record_game_state_active_value(game_state.get("active", 0))
             if active_changed:
                 await asyncio.sleep(0.02)
-                self._schedule_command_mode_action_unregistration()
                 # Notify action queue worker that a new active value was recorded
                 # This opens a 0.09s processing window for the next queued action
                 await self._notify_action_queue_state_changed()
@@ -844,7 +766,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         elif not self._in_mission and new_in_mission or self._in_mission is None and new_in_mission:
             if self._last_game_state_active_value == 0:
                 return  # Only send enter mission context if game is not paused when starting the integration
-            self._cancel_pending_command_mode_action_unregistration()
             self._in_mission = True
             in_mission_init = True
             self._reset_auto_act_timer()
@@ -1035,6 +956,7 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
 
     async def _extract_actions(self, possible_actions: dict[str, Any]) -> list[dict[str, Any]]:
         action_names: set[str] = set()
+        actions_get_updated = []
         for key in possible_actions:
             if key.endswith("_active"):
                 action_names.add(key[:-7])
@@ -1074,15 +996,17 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             if schema:
                 action_data["schema"] = schema
             
-            # Active action gets updated
+            # Active actions get updated
             if action_name in self._active_actions and self._active_actions[action_name] != action_data:
+                actions_get_updated.append(action_name)
                 self.print_line(f"Active action '{action_name}' has changed. Old data: {self._active_actions[action_name]}, new data: {action_data}", 2)
-                await self._unregister_actions([action_name])
-
-                # The unregister action could get to Neuro after the registration
-                await asyncio.sleep(0.05)
-
+                
             actions.append(action_data)
+
+        if actions_get_updated:
+            await self._unregister_actions(actions_get_updated)
+            # The unregister action could get to Neuro after the registration
+            await asyncio.sleep(0.05)
 
         return actions
 
@@ -1343,11 +1267,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
             self._action_queue = deque(action for action in self._action_queue if action.get("name") not in action_names)
         for name in action_names:
             self._active_actions.pop(name, None)
-        if not self._active_actions:
-            self._cancel_pending_command_mode_action_unregistration()
 
     async def _unregister_all_active_actions(self) -> None:
-        self._cancel_pending_command_mode_action_unregistration()
         if not self._active_actions:
             return
 
@@ -1975,7 +1896,6 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         await self._cleanup_communication()
 
     async def _cleanup_integration_runtime(self) -> None:
-        self._cancel_pending_command_mode_action_unregistration()
         await self._stop_chat_message_tts()
         await self._wait_for_tts_warmup()
 
