@@ -3,50 +3,55 @@ An integration of the [Neuro API](https://github.com/VedalAI/neuro-sdk) for Star
 
 In the [Mod](Mod) and [Maps](Maps) folders is a demo for the implementation of the Neuro API in the first Mission of the Wings of Liberty campaign
 
-Tested with [Gary](https://github.com/Govorunb/gary)
+Works and tested with [Gary](https://github.com/Govorunb/gary)
 
 Please DM me to report any issues and give feedback
 
 ## Getting started
-Note: Should only work on Windows
+Note: Only works on Windows
+
+For an easy setup, [download and run the latest release](https://github.com/ArthurWiese/SC2-Neuro-API-Integration/releases/latest). Start the SC2 Neuro Integration and continue with step **4**. Otherwise, follow the next steps below:
 
 1. Download or clone the repo
 2. Install the required modules for Python ([requirements.txt](requirements.txt)) or create an environment with [environment.yml](environment.yml)
-3. Start the integration terminal by running [SC2_integration.py](SC2_integration.py) with Python
-4. Set the banks path in the integration terminal
+
+**Tested with Python 3.14.4, other versions may not work**
+
+If you want to use CUDA for TTS of Neuro's chat messages (Optional Setup step **2**) and your GPU supports it, install onnxruntime-gpu with
 ```
-banks_path <...\Documents\StarCraft II\Accounts\...\...\Banks>
+pip install onnxruntime-gpu[cuda,cudnn]
 ```
-and set the websocket server URL
+3. Start the integration terminal by simply starting **Start SC2 Neuro Integration.bat** or running **SC2_integration.py** with Python
+4. Set the banks path in the integration terminal to <...\Documents\StarCraft II\Accounts\\...\\...\Banks> with
+```
+banks_path 
+```
+and set the websocket server URL from [Gary](https://github.com/Govorunb/gary) with
 ```
 neuro_url <URL>
 ```
-5. Start the Neuro integration in the integration terminal with
+5. Start the Neuro integration in the integration terminal while Gary's server is running with
 ```
 start
 ```
 
 ### Optional Setup
-6. If you want to send your voice transcripts to Neuro, download [Handy](https://github.com/cjpais/Handy), set it up and set the transcript DB path
+1. If you want to send your voice transcripts to Neuro, download [Handy](https://github.com/cjpais/Handy), set it up and set the transcript DB path to <...\AppData\Roaming\com.pais.handy\history.db> with
 ```
-transcript_db_path <...\AppData\Roaming\com.pais.handy\history.db>
+transcript_db_path 
 ```
-7. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) into the [TTS Voice Folder](TTS_Voice) and set the voice name
+2. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) and set the voice path to the .onnx file with
 ```
-voice_name <name>
+voice_path
 ```
-You can configure the voice volume and voice speed
+You can configure the voice volume and voice speed with
 ```
 voice_volume <0-1>
 voice_speed <0.5-2.0>
 ```
-If you want to use CUDA for TTS, install onnxruntime-gpu
+3. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/stweil/tesseract/wiki) and set the Tesseract executable path to <...\Tesseract-OCR\tesseract.exe> with
 ```
-pip install onnxruntime-gpu[cuda,cudnn]
-```
-8. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and set the Tesseract executable path
-```
-tesseract_path <...\Tesseract-OCR\tesseract.exe>
+tesseract_path
 ```
 
 ### Integration Demo
@@ -61,10 +66,6 @@ Copy the [.SC2Map folders](Maps) into the Maps\Campaign folder (maybe need to cr
 Start a new Wings of Liberty campaign in StarCraft 2 and start the first mission
 
 Note: For custom text to be displayed correctly you need to have your game language switched to English
-
-Note: You can launch StarCraft 2 listening to the SC2API after setting the StarCraft 2 installation folder and giving the "launch" command.
-You can then currently only send Ping messages to the game. 
-This method of communicating with the game turned out to be a dead end for creating a custom campaign, but maybe interesting for letting Neuro play the game herself
 
 ## Documentation
 See the documentation to learn how to mod StarCraft 2 to work with the Neuro API: 
