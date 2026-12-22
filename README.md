@@ -13,9 +13,7 @@ Note: Only works on Windows
 For an easy setup, [download and run the latest release](https://github.com/ArthurWiese/SC2-Neuro-API-Integration/releases/latest). Start the SC2 Neuro Integration and continue with step **4**. Otherwise, follow the next steps below:
 
 1. Download or clone the repo
-2. Install the required modules for Python ([requirements.txt](requirements.txt)) or create an environment with [environment.yml](environment.yml)
-
-**Tested with Python 3.14.4, other versions may not work**
+2. Install the required modules for Python ([requirements.txt](requirements.txt)) or create an environment with [environment.yml](environment.yml) (**Tested with Python 3.14.4, other versions may not work**)
 
 If you want to use CUDA for TTS of Neuro's chat messages (Optional Setup step **2**) and your GPU supports it, install onnxruntime-gpu with
 ```
@@ -49,7 +47,7 @@ You can configure the voice volume and voice speed with
 voice_volume <0-1>
 voice_speed <0.5-2.0>
 ```
-3. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/stweil/tesseract/wiki) and set the Tesseract executable path to <...\Tesseract-OCR\tesseract.exe> with
+3. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/stweil/tesseract/wiki) and set the Tesseract executable path to     <...\Tesseract-OCR\tesseract.exe> with
 ```
 tesseract_path
 ```
