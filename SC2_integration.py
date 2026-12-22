@@ -10,12 +10,12 @@ import subprocess
 import threading
 import queue
 import tkinter as tk
-from pathlib import Path, WindowsPath
+from pathlib import Path, PureWindowsPath, WindowsPath
 from typing import Callable
 from urllib.parse import urlparse
 import aiohttp
 from aiohttp.client_ws import ClientWebSocketResponse
-from tkinter import ttk
+from tkinter import filedialog, ttk
 
 import sc2api_connection_handler
 import protocol
@@ -146,9 +146,11 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
             self.print_line("Detected platform is not Windows", 0)
             self.print_line("Warning: This application is designed for Windows and may not function correctly on other operating systems.", 0)
 
+        history_before_configuration = self.history.index("end-1c")
         self._load_configuration()
 
-        self.print_line("\nSC2 Neuro Integration Terminal ready!", 1)
+        startup_spacing = "\n" if self.history.index("end-1c") != history_before_configuration else ""
+        self.print_line(f"{startup_spacing}SC2 Neuro Integration Terminal ready!", 1)
         self.print_line("Type 'help' for available commands.", 1)
         self.command_entry.focus_set()
 
@@ -325,6 +327,15 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
             self.print_line("History cleared.", 1)
             return "break"
 
+        try:
+            command_text = self._prepare_path_command(command_text)
+        except (tk.TclError, OSError, ValueError) as exc:
+            self.print_line(f"Error: Could not open path selection dialog: {exc}", 0)
+            return "break"
+        if command_text is None:
+            self.print_line("Path selection cancelled.", 1)
+            return "break"
+
         if command_name in {"quit", "exit"}:
             # Run the quit flow asynchronously so `_quit_SC2` executes before closing the UI
             threading.Thread(target=self._run_command_worker, args=(command_text,), daemon=True).start()
@@ -333,6 +344,79 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
         threading.Thread(target=self._run_command_worker, args=(command_text,), daemon=True).start()
 
         return "break"
+
+    def _prepare_path_command(self, command_text: str) -> str | None:
+        command_name, _, argument_text = command_text.partition(" ")
+        if argument_text.strip():
+            return command_text
+
+        path_commands = {
+            "game_path": (
+                "directory",
+                r"Select StarCraft II installation folder at ...\StarCraft II",
+                self.game_path,
+                (),
+            ),
+            "banks_path": (
+                "directory",
+                r"Select StarCraft II Banks folder at ...\Documents\StarCraft II\Accounts\...\...\Banks",
+                self.banks_path,
+                (),
+            ),
+            "transcript_db_path": (
+                "file",
+                r"Select Handy transcript database at ...\AppData\Roaming\com.pais.handy\history.db",
+                self.transcript_db_path,
+                (("Database files", "*.db"),),
+            ),
+            "voice_path": (
+                "file",
+                "Select Piper TTS model (.onnx) or configuration (.onnx.json)",
+                self.voice_path,
+                (("Piper TTS model/configuration", ("*.onnx", "*.onnx.json")),),
+            ),
+            "tesseract_path": (
+                "file",
+                r"Select Tesseract executable at ...\Tesseract-OCR\tesseract.exe",
+                self.tesseract_path,
+                (("Executable files", "*.exe"),),
+            ),
+        }
+        selection = path_commands.get(command_name.lower())
+        if selection is None:
+            return command_text
+
+        picker_type, title, current_path, filetypes = selection
+        default_initial_paths = {
+            "banks_path": Path.home() / "Documents" / "StarCraft II" / "Accounts",
+            "transcript_db_path": Path.home() / "AppData" / "Roaming",
+        }
+        initial_path = (
+            Path(current_path)
+            if current_path
+            else default_initial_paths.get(command_name.lower(), Path.home())
+        )
+        if picker_type == "file" and initial_path.is_file():
+            initial_path = initial_path.parent
+        if not initial_path.is_dir():
+            initial_path = Path.home()
+
+        if picker_type == "directory":
+            selected_path = filedialog.askdirectory(
+                parent=self.root,
+                title=title,
+                initialdir=str(initial_path),
+            )
+        else:
+            selected_path = filedialog.askopenfilename(
+                parent=self.root,
+                title=title,
+                initialdir=str(initial_path),
+                filetypes=filetypes,
+            )
+        if not selected_path:
+            return None
+        return f"{command_name} {selected_path}"
 
     def _run_command_worker(self, command_text: str) -> None:
         try:
@@ -389,14 +473,14 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     ("start", "", "Start Neuro integration"),
                     ("stop", "", "Stop Neuro integration"),
                     ("neuro_url", "<URL>", "Set the websocket server url used to connect to Neuro"),
-                    ("banks_path", "<path>", "Set banks path (...\\Documents\\StarCraft II\\Accounts\\...\\...\\Banks)"),
-                    ("transcript_db_path", "<path>", "Set the path to the Handy speech transcript database for voice context (...\\AppData\\Roaming\\com.pais.handy\\history.db)"),
-                    ("tesseract_path", "<path>", "Set the path to the Tesseract OCR executable (...\\Tesseract-OCR\\tesseract.exe)"),
+                    ("banks_path", "", "Set banks path (...\\Documents\\StarCraft II\\Accounts\\...\\...\\Banks)"),
+                    ("transcript_db_path", "", "Set the path to the Handy speech transcript database for voice context (...\\AppData\\Roaming\\com.pais.handy\\history.db)"),
+                    ("tesseract_path", "", "Set the path to the Tesseract OCR executable (...\\Tesseract-OCR\\tesseract.exe)"),
                     ("configure_ocr", "", f"Place {OCR_REGION_COUNT} screen regions for OCR"),
-                    ("voice_name", "<name>", "Set the Piper TTS voice model name from the TTS Voice folder for chat message TTS"),
+                    ("voice_path", "", "Set the path to the Piper TTS .onnx model or .onnx.json configuration"),
                     ("voice_volume", "<0-1>", "Set TTS volume from 0 to 1 (default: 1)"),
                     ("voice_speed", "<0.5-2.0>", "Set TTS speed from 0.5 to 2.0. Lower is faster (default: 1)"),
-                    ("auto_act_time", "<int/float>", "Automatically prompt Neuro to act every given time interval in seconds. Deactivated with 0 (Default: 0)"),
+                    ("auto_act_time", "<number>", "Automatically prompt Neuro to act every given time interval in seconds. Deactivated with 0 (Default: 0)"),
                     # ("sc2_launch", "", "Launch StarCraft II and connect to API"),
                     # ("sc2_quit", "", "Quit StarCraft II"),
                     # ("sc2_disconnect", "", "Disconnect from StarCraft II API"),
@@ -440,7 +524,7 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
             case "auto_act_time":
                 if not argument_text:
                     self.print_line(f"Current auto act time is {self.auto_act_time}s", 1)
-                    return ["Error: auto_act_time requires a number argument. Usage: auto_act_time <int/float>"]
+                    return ["Error: auto_act_time requires a number argument. Usage: auto_act_time <number>"]
                 try:
                     auto_act_time = float(argument_text)
                 except ValueError:
@@ -496,18 +580,18 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     return ["Error: tesseract_path is currently supported only on Windows."]
                 return self._set_tesseract_path(argument_text)
 
-            case "voice_name":
+            case "voice_path":
                 if not argument_text:
-                    current_name = self.voice_name or "not set (TTS disabled)"
+                    current_path = self.voice_path or "not set (TTS disabled)"
                     return [
-                        f"Current TTS voice name is {current_name}.",
-                        "Error: voice_name requires a model name. Usage: voice_name <name>",
+                        f"Current TTS voice path is {current_path}.",
+                        "Error: voice_path requires a path to a .onnx model or .onnx.json configuration file.",
                     ]
-                error = await self._configure_tts_voice_name(argument_text)
+                error = await self._configure_tts_voice_path(argument_text)
                 if error is not None:
                     return [error]
-                self._save_configuration("voice_name", self.voice_name)
-                return [f"TTS voice set to: {self.voice_name}"]
+                self._save_configuration("voice_path", self.voice_path)
+                return [f"TTS voice path set to: {self.voice_path}"]
 
             case "voice_volume":
                 if not argument_text:
@@ -936,6 +1020,8 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
 
     def _set_transcript_db_path(self, path_str: str) -> list[str]:
         path = WindowsPath(path_str.strip())
+        if PureWindowsPath(path_str.strip()).name.casefold() != "history.db":
+            return ["Error: Handy transcript database file must be named history.db"]
         
         self.transcript_db_path = str(path)
         self._save_configuration("transcript_db_path", self.transcript_db_path)
@@ -1014,12 +1100,17 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
 
                 transcript_db_path = config.get("transcript_db_path")
                 if transcript_db_path:
-                    if not self.is_windows:
-                        path = Path(transcript_db_path)
+                    if not isinstance(transcript_db_path, str):
+                        self.print_line("Error: Configured Handy transcript database path is invalid", 0)
+                    elif PureWindowsPath(transcript_db_path).name.casefold() != "history.db":
+                        self.print_line("Error: Configured Handy transcript database file must be named history.db", 0)
                     else:
-                        path = WindowsPath(transcript_db_path)
-                    self.transcript_db_path = path
-                    self.print_line(f"Handy transcript database path set to: {self.transcript_db_path}", 1)
+                        if not self.is_windows:
+                            path = Path(transcript_db_path)
+                        else:
+                            path = WindowsPath(transcript_db_path)
+                        self.transcript_db_path = path
+                        self.print_line(f"Handy transcript database path set to: {self.transcript_db_path}", 1)
 
                 tesseract_path_cfg = config.get("tesseract_path")
                 if tesseract_path_cfg:
@@ -1044,18 +1135,18 @@ class TerminalApp(NeuroIntegrationRuntimeMixin):
                     else:
                         self.print_line("Error: Configured Neuro URL is invalid", 0)
 
-                voice_name_cfg = config.get("voice_name")
-                if voice_name_cfg is not None:
-                    if not isinstance(voice_name_cfg, str):
-                        self.print_line("Error: Configured TTS voice name is invalid", 0)
+                voice_path_cfg = config.get("voice_path")
+                if voice_path_cfg is not None:
+                    if not isinstance(voice_path_cfg, str):
+                        self.print_line("Error: Configured TTS voice path is invalid", 0)
                     else:
-                        model_path, error = self._validate_tts_voice_name(voice_name_cfg)
+                        model_path, error = self._validate_tts_voice_path(voice_path_cfg)
                         if error is not None:
                             self.print_line(error, 0)
                         elif model_path is not None:
-                            self.voice_name = voice_name_cfg.strip()
+                            self.voice_path = str(model_path)
                             self._tts_model_path = model_path
-                            self.print_line(f"Configured TTS voice: {self.voice_name}", 1)
+                            self.print_line(f"Configured TTS voice path: {self.voice_path}", 1)
 
                 for setting_name, minimum, maximum in (
                     ("voice_volume", 0.0, 1.0),

@@ -10,8 +10,7 @@ from typing import Any
 
 class PiperTTSRuntimeMixin:
     def _initialize_tts_runtime(self) -> None:
-        self._tts_voice_folder = Path(__file__).resolve().parent / "TTS_Voice"
-        self.voice_name: str | None = None
+        self.voice_path: str | None = None
         self.voice_volume: float = 1.0
         self.voice_speed: float = 1.0
         self._tts_model_path: Path | None = None
@@ -21,32 +20,30 @@ class PiperTTSRuntimeMixin:
         self._chat_message_tts_task: asyncio.Task[None] | None = None
         self._tts_cuda_warning_logged = False
 
-    def _validate_tts_voice_name(self, voice_name: str) -> tuple[Path | None, str | None]:
-        name = voice_name.strip()
-        if (
-            not name
-            or name in {".", ".."}
-            or "/" in name
-            or "\\" in name
-            # or name.lower().endswith(".onnx")
-        ):
-            return None, "Error: voice_name must be a model name without a path."
+    def _validate_tts_voice_path(self, voice_path: str) -> tuple[Path | None, str | None]:
+        path_value = voice_path.strip().strip('"').strip("'")
+        if not path_value:
+            return None, "Error: voice_path cannot be empty."
 
-        if name.lower().endswith(".onnx"):
-            model_path = self._tts_voice_folder / name
+        selected_path = Path(path_value)
+        if selected_path.name.casefold().endswith(".onnx.json"):
+            model_path = selected_path.with_suffix("")
+            config_path = selected_path
+        elif selected_path.suffix.casefold() == ".onnx":
+            model_path = selected_path
+            config_path = Path(f"{model_path}.json")
         else:
-            model_path = self._tts_voice_folder / f"{name}.onnx"
-        config_path = Path(f"{model_path}.json")
+            return None, "Error: voice_path must point to a .onnx model or .onnx.json configuration file."
+
         if not model_path.is_file():
             return None, f"Error: TTS voice model not found: {model_path}"
         if not config_path.is_file():
             return None, f"Error: TTS voice configuration not found: {config_path}"
 
-        return model_path, None
+        return model_path.resolve(), None
 
-    async def _configure_tts_voice_name(self, voice_name: str) -> str | None:
-        name = voice_name.strip()
-        model_path, error = self._validate_tts_voice_name(name)
+    async def _configure_tts_voice_path(self, voice_path: str) -> str | None:
+        model_path, error = self._validate_tts_voice_path(voice_path)
         if error is not None:
             return error
         if model_path is None:
@@ -55,7 +52,7 @@ class PiperTTSRuntimeMixin:
         await self._stop_chat_message_tts()
         await self._wait_for_tts_warmup()
         with self._tts_voice_lock:
-            self.voice_name = name
+            self.voice_path = str(model_path)
             self._tts_model_path = model_path
             self._tts_voice = None
         self._schedule_tts_warmup()
@@ -65,7 +62,7 @@ class PiperTTSRuntimeMixin:
     def _schedule_tts_warmup(self) -> None:
         if (
             not self.is_windows
-            or self.voice_name is None
+            or self.voice_path is None
             or self._tts_model_path is None
             or (self._tts_warmup_task is not None and not self._tts_warmup_task.done())
         ):
@@ -117,13 +114,13 @@ class PiperTTSRuntimeMixin:
 
         if not isinstance(text, str) or not text.strip():
             return
-        if self.voice_name is None or self._tts_model_path is None:
+        if self.voice_path is None or self._tts_model_path is None:
             return
         if not self.is_windows:
             self.print_line("Chat message TTS is supported only on Windows.", 0)
             return
 
-        _, error = self._validate_tts_voice_name(self.voice_name)
+        _, error = self._validate_tts_voice_path(self.voice_path)
         if error is not None:
             self.print_line(
                 error,
@@ -250,6 +247,11 @@ class PiperTTSRuntimeMixin:
             with self._tts_voice_lock:
                 if self._tts_voice is None:
                     try:
+                        import onnxruntime
+
+                        preload_dlls = getattr(onnxruntime, "preload_dlls", None)
+                        if preload_dlls is not None:
+                            preload_dlls(directory="")
                         self._tts_voice = PiperVoice.load(model_path, use_cuda=True)
                     except (OSError, RuntimeError, ValueError) as exc:
                         cuda_error = str(exc)
