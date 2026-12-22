@@ -20,6 +20,7 @@ If you want to use CUDA for TTS of Neuro's chat messages (Optional Setup step **
 pip install onnxruntime-gpu[cuda,cudnn]
 ```
 3. Start the integration terminal by simply starting **Start SC2 Neuro Integration.bat** or running **SC2_integration.py** with Python
+***
 4. Set the banks path in the integration terminal to <...\Documents\StarCraft II\Accounts\\...\\...\Banks> with
 ```
 banks_path 
