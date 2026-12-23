@@ -43,8 +43,8 @@ const
     '$ErrorActionPreference = ''Stop''' + #13#10 +
     '$extractDir = Join-Path $InstallDir ''_runtime-extract''' + #13#10 +
     '$exitCode = 0' + #13#10 +
-    'Set-Content -LiteralPath $PidPath -Value $PID -Encoding ASCII' + #13#10 +
     'try {' + #13#10 +
+    '  Set-Content -LiteralPath $PidPath -Value $PID -Encoding ASCII' + #13#10 +
     '  Start-Transcript -Path $LogPath -Force | Out-Null' + #13#10 +
     '  if (Test-Path $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }' + #13#10 +
     '  New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null' + #13#10 +
@@ -157,12 +157,12 @@ begin
 
   CudaArgument := '0';
   ProgressDescription :=
-    'Setup is extracting the private Python runtime and installing required modules. Please wait.';
+    'Setup is starting the Python installer, extracting the runtime, and installing required modules. This may take a few minutes.';
   if WizardIsTaskSelected('cudatts') then
   begin
     CudaArgument := '1';
     ProgressDescription :=
-      'Setup is installing the Python runtime, required modules, and CUDA/cuDNN support. Please wait.';
+      'Setup is starting the Python installer and installing Python, required modules, and CUDA/cuDNN support. This may take a few minutes.';
     WizardForm.StatusLabel.Caption :=
       'Installing Python modules and optional CUDA/cuDNN support. This may take several minutes.';
     WizardForm.Update;
@@ -186,7 +186,7 @@ begin
     end;
 
     Attempt := 0;
-    while (not FileExists(PidPath)) and (Attempt < 100) do
+    while (not FileExists(PidPath)) and (not FileExists(StatusPath)) and (Attempt < 3000) do
     begin
       ProgressPage.Animate;
       Sleep(100);
@@ -194,7 +194,11 @@ begin
     end;
     if not LoadStringFromFile(PidPath, PidText) then
     begin
-      Result := 'The Python setup process did not start. Check the log at ' + LogPath + '.';
+      if FileExists(StatusPath) then
+        Result := 'The Python setup process stopped before it could be monitored. Check the log at ' + LogPath + '.'
+      else
+        Result := 'The Python setup process did not start within 5 minutes. Check the log at ' + LogPath +
+          ' and try again.';
       Exit;
     end;
 
