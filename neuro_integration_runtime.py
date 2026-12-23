@@ -864,6 +864,12 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
         else:
             return f"{action_name}"
 
+    def _handle_web_address_opened(self, future: asyncio.Future[bool]) -> None:
+        try:
+            future.result()
+        except Exception as exc:
+            self.print_line(f"Failed to open web address in browser: {exc}", 0)
+
     async def _open_web_address(self, game_state: dict[str, Any]) -> None:
         web_address = game_state.get("web_address", "")
         if not web_address.strip():
@@ -890,7 +896,8 @@ class NeuroIntegrationRuntimeMixin(OCRRuntimeMixin, PiperTTSRuntimeMixin):
 
         if valid_address:
             self.print_line(f"Opening web address in browser: {web_address}", 2)
-            webbrowser.open(web_address)
+            future = asyncio.get_running_loop().run_in_executor(None, webbrowser.open, web_address)
+            future.add_done_callback(self._handle_web_address_opened)
 
     async def _update_game_context(self, game_context: dict[str, Any]) -> None:
         if not isinstance(game_context, dict) or self._bank_file_path is None:

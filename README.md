@@ -1,9 +1,9 @@
 # SC2 Neuro API Integration
 An integration of the [Neuro API](https://github.com/VedalAI/neuro-sdk) for StarCraft 2
 
-In the [Mod](Mod) and [Maps](Maps) folders is a demo for the implementation of the Neuro API in the first Mission of the Wings of Liberty campaign
-
 Works and tested with [Gary](https://github.com/Govorunb/gary)
+
+In the [Mod](Mod) and [Maps](Maps) folders is a demo for the implementation of the Neuro API in the first Mission of the Wings of Liberty campaign
 
 Please DM me to report any issues and give feedback
 
@@ -35,11 +35,11 @@ start
 ```
 
 ### Optional Setup
-1. If you want to send your voice transcripts to Neuro, download [Handy](https://github.com/cjpais/Handy), set it up and set the transcript DB path to <...\AppData\Roaming\com.pais.handy\history.db> with
+6. If you want to send your voice transcripts to Neuro, download [Handy](https://github.com/cjpais/Handy), set it up and set the transcript DB path to <...\AppData\Roaming\com.pais.handy\history.db> with
 ```
 transcript_db_path 
 ```
-2. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) and set the voice path to the .onnx file with
+7. If you want to have TTS for Neuro's chat messages, download a voice from [PiperHub](https://piperhub.org) and set the voice path to the .onnx file with
 ```
 voice_path
 ```
@@ -48,7 +48,7 @@ You can configure the voice volume and voice speed with
 voice_volume <0-1>
 voice_speed <0.5-2.0>
 ```
-3. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/stweil/tesseract/wiki) and set the Tesseract executable path to     <...\Tesseract-OCR\tesseract.exe> with
+8. (For the Neuro WoL Integration) If you want to send the dialog texts from the intermissions, cutscenes and mission introductions to Neuro as context, download [Tesseract](https://github.com/stweil/tesseract/wiki) and set the Tesseract executable path to <...\Tesseract-OCR\tesseract.exe> with
 ```
 tesseract_path
 ```
