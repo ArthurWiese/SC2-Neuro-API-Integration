@@ -58,14 +58,14 @@ const
     '  if (-not (Test-Path $python)) { throw "Python was not found at $python after extracting the downloaded package." }' + #13#10 +
     '  & $python -m pip --version' + #13#10 +
     '  if ($LASTEXITCODE -ne 0) { throw "The bundled pip installation could not be started." }' + #13#10 +
-    '  & $python -m pip install --upgrade pip' + #13#10 +
-    '  if ($LASTEXITCODE -ne 0) { throw "Upgrading pip failed with exit code $LASTEXITCODE." }' + #13#10 +
-    '  & $python -m pip install aiohttp psutil Pillow pytesseract protobuf watchdog websockets piper-tts' + #13#10 +
+    '  & $python -m pip install --upgrade ''pip==26.3.1''' + #13#10 +
+    '  if ($LASTEXITCODE -ne 0) { throw "Installing pinned pip failed with exit code $LASTEXITCODE." }' + #13#10 +
+    '  & $python -m pip install ''aiohappyeyeballs==2.7.1'' ''aiohttp==3.14.5'' ''aiosignal==1.4.0'' ''attrs==26.1.0'' ''flatbuffers==26.12.11'' ''frozenlist==1.8.0'' ''idna==3.22'' ''multidict==7.3.0'' ''numpy==2.5.5'' ''onnxruntime==1.32.0'' ''packaging==26.4'' ''pathvalidate==3.3.1'' ''Pillow==13.0.0'' ''piper-tts==1.9.2'' ''propcache==0.5.4'' ''protobuf==7.37.1'' ''psutil==7.2.2'' ''pytesseract==0.3.13'' ''watchdog==6.0.0'' ''websockets==17.4'' ''yarl==1.25.1''' + #13#10 +
     '  if ($LASTEXITCODE -ne 0) { throw "Installing the application modules failed with exit code $LASTEXITCODE." }' + #13#10 +
     '  if ($EnableCuda -eq ''1'') {' + #13#10 +
     '    & $python -m pip uninstall --yes onnxruntime' + #13#10 +
     '    if ($LASTEXITCODE -ne 0) { throw "Removing CPU-only ONNX Runtime failed with exit code $LASTEXITCODE." }' + #13#10 +
-    '    & $python -m pip install ''onnxruntime-gpu[cuda,cudnn]''' + #13#10 +
+    '    & $python -m pip install ''onnxruntime-gpu[cuda,cudnn]==1.32.0'' ''nvidia-cublas==13.11.0.59'' ''nvidia-cuda-nvrtc==13.5.79'' ''nvidia-cuda-runtime==13.5.76'' ''nvidia-cudnn-cu13==9.29.0.40'' ''nvidia-cufft==12.5.0.65'' ''nvidia-curand==10.4.5.76'' ''nvidia-nvjitlink==13.5.79''' + #13#10 +
     '    if ($LASTEXITCODE -ne 0) { throw "Installing CUDA-enabled ONNX Runtime failed with exit code $LASTEXITCODE." }' + #13#10 +
     '  }' + #13#10 +
     '} catch {' + #13#10 +
