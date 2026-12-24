@@ -15,7 +15,7 @@ For an easy setup, [download and run the latest release](https://github.com/Arth
 1. Download or clone the repo
 2. Install the required modules for Python ([requirements.txt](requirements.txt)) or create an environment with [environment.yml](environment.yml) (**Tested with Python 3.14.4, other versions may not work**)
 
-If you want to use CUDA for TTS of Neuro's chat messages (Optional Setup step **2**) and your GPU supports it, install onnxruntime-gpu with
+If you want to use CUDA for TTS of Neuro's chat messages (Optional Setup step **7**) and your GPU supports it, install onnxruntime-gpu with
 ```
 pip install onnxruntime-gpu[cuda,cudnn]
 ```
